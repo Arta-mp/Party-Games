@@ -3,8 +3,19 @@ import { useEffect, useState } from 'react';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { useNum, useT } from '@/i18n';
 import { play } from '@/lib/fx';
-import { Avatar, Badge, Button, Card, Notice, Segmented, Stepper, TextField, Timer, Toggle } from '@/ui/kit';
-import { cn } from '@/ui/cn';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Chip,
+  Notice,
+  Segmented,
+  Stepper,
+  TextField,
+  Timer,
+  Toggle,
+} from '@/ui/kit';
 import { CATEGORIES, type TDAction, type TDConfig, type TDView } from './truthdare';
 import { TotalsTable } from './shared-ui';
 
@@ -18,22 +29,17 @@ export function TruthDareSetup({ config, onChange }: SetupProps<TDConfig>) {
         {CATEGORIES.map((c) => {
           const on = config.categories.includes(c);
           return (
-            <button
+            <Chip
               key={c}
-              type="button"
-              aria-pressed={on}
-              data-testid={`td-cat-${c}`}
+              on={on}
+              testId={`td-cat-${c}`}
               onClick={() => {
                 const next = on ? config.categories.filter((x) => x !== c) : [...config.categories, c];
                 if (next.length) onChange({ ...config, categories: next });
               }}
-              className={cn(
-                'h-10 rounded-full border px-3 text-sm font-bold',
-                on ? 'border-accent bg-accent/20' : 'border-border text-muted',
-              )}
             >
               {t(`td.level.${c}`)}
-            </button>
+            </Chip>
           );
         })}
       </div>

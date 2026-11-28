@@ -1003,4 +1003,28 @@ export const en: Record<keyof typeof fa, string> = {
   'poker.cfg.anteHint': 'Everyone puts this in the pot before each hand',
   'poker.cfg.noAnte': 'None',
   'poker.anteLabel': 'ante {n}',
+
+  // ---------------------------------------------------------------- redesigned UI
+  'common.close': 'Close',
+  'home.createHint': 'Everyone on their own phone',
+  'home.joinHint': 'With a 4-letter code or link',
+  'home.localHint': 'One phone, passed around',
+  'settings.profile': 'Your name in every lobby',
+  'settings.feedback': 'Sound & vibration',
+  'picker.forPlayers': 'For {n} players',
+  'picker.fits': '{n} of {total} games fit',
+  'how.short': 'How to play',
+  'lobby.copyCode': 'Copy the lobby code',
+  'lobby.tapToCopy': 'Tap to copy',
+  'lobby.showQr': 'Show QR',
+  'lobby.hideQr': 'Hide QR',
+  'lobby.awaySkipped':
+    "{names} is offline; if they don't come back in a few seconds, their turns are skipped.",
+  'lobby.statusReady': 'Ready',
+  'lobby.statusWaiting': 'Not ready yet',
+  'lobby.statusOffline': 'Disconnected',
+  'lobby.configure': 'Game settings',
+  'lobby.makeHostHint': 'They become the host, you a regular player',
+  'local.add': 'Add player',
+  'custom.confirmDelete': 'Delete?',
 };

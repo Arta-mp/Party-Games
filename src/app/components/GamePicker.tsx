@@ -3,6 +3,7 @@ import type { AnyGameModule, GameMeta, Player, PlayMode } from '@/core/engine/ty
 import { FAMILIES, gamesOf, loadGame, playable } from '@/games/registry';
 import { useNum, useT, useTm } from '@/i18n';
 import { cn } from '@/ui/cn';
+import { IconChevronDown, IconForward, IconHelp, IconUsers } from '@/ui/icons';
 import { Badge, Button, Notice, Sheet } from '@/ui/kit';
 import { HowTo } from './HowTo';
 
@@ -11,11 +12,13 @@ export function GameCard({
   disabled,
   onClick,
   selected,
+  testId,
 }: {
   meta: GameMeta;
   disabled?: boolean;
   onClick?: () => void;
   selected?: boolean;
+  testId?: string;
 }) {
   const t = useT();
   const num = useNum();
@@ -25,25 +28,36 @@ export function GameCard({
       disabled={disabled}
       onClick={onClick}
       data-family={meta.family}
-      data-testid={`game-${meta.id}`}
+      data-testid={testId ?? `game-${meta.id}`}
+      aria-pressed={selected}
       className={cn(
-        'border-border bg-surface flex min-h-20 w-full items-center gap-3 rounded-2xl border p-3 text-start transition active:scale-[.98] disabled:opacity-40',
-        selected && 'border-accent ring-accent ring-2',
+        'surface pressable group hover:bg-surface-2 flex min-h-20 w-full items-center gap-3 rounded-2xl p-3 text-start disabled:opacity-40',
+        selected && 'border-accent bg-accent/10 ring-accent/60 ring-2',
       )}
     >
-      <span className="bg-accent/15 grid size-12 shrink-0 place-items-center rounded-2xl text-2xl">
+      <span
+        className="grid size-13 shrink-0 place-items-center rounded-2xl text-[1.6rem] shadow-[inset_0_1px_0_rgb(255_255_255/.12)]"
+        style={{
+          background:
+            'linear-gradient(145deg, color-mix(in oklab, var(--accent) 34%, transparent), color-mix(in oklab, var(--accent) 10%, transparent))',
+        }}
+        aria-hidden
+      >
         {meta.emoji}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-black">{t(`game.${meta.id}.name`)}</span>
+        <span className="leading-6 font-black">{t(`game.${meta.id}.name`)}</span>
         <span className="text-muted line-clamp-2 text-xs leading-5">{t(`game.${meta.id}.desc`)}</span>
       </span>
-      <Badge className="shrink-0">
-        {meta.maxPlayers >= 30
-          ? `${num(meta.minPlayers)}+`
-          : `${num(meta.minPlayers)}–${num(meta.maxPlayers)}`}{' '}
-        👤
-      </Badge>
+      <span className="flex shrink-0 flex-col items-end gap-1.5">
+        <Badge className="tabular">
+          <IconUsers size={12} />
+          {meta.maxPlayers >= 30
+            ? `${num(meta.minPlayers)}+`
+            : `${num(meta.minPlayers)}–${num(meta.maxPlayers)}`}
+        </Badge>
+        <IconForward size={16} className="text-muted transition-transform group-hover:translate-x-0.5" />
+      </span>
     </button>
   );
 }
@@ -61,27 +75,49 @@ export function GamePicker({
   selected?: string | null;
 }) {
   const t = useT();
+  const num = useNum();
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
+      <p className="text-muted flex items-center gap-1.5 text-xs">
+        <IconUsers size={14} /> {t('picker.forPlayers', { n: num(playerCount) })}
+      </p>
       {FAMILIES.map((f) => {
         const games = gamesOf(f.id);
-        const isOpen = open === f.id || games.some((g) => g.id === selected);
+        const isOpen = open === f.id || (open == null && games.some((g) => g.id === selected));
+        const fits = games.filter((g) => playable(g, playerCount, mode)).length;
         return (
-          <div key={f.id} data-family={f.id} className="border-border bg-surface-2/50 rounded-3xl border p-2">
+          <div
+            key={f.id}
+            data-family={f.id}
+            className={cn(
+              'border-hairline rounded-3xl border p-1.5 transition-colors duration-200',
+              isOpen ? 'bg-accent/6 border-accent/30' : 'bg-surface-2/60',
+            )}
+          >
             <button
               type="button"
-              className="flex h-14 w-full items-center gap-3 px-2 text-start"
+              className="pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 text-start"
               onClick={() => setOpen(isOpen ? '' : f.id)}
               aria-expanded={isOpen}
               data-testid={`family-${f.id}`}
             >
-              <span className="text-2xl">{f.emoji}</span>
-              <span className="text-accent flex-1 text-lg font-black">{t(`family.${f.id}`)}</span>
-              <span className="text-muted">{isOpen ? '▴' : '▾'}</span>
+              <span className="bg-accent/15 grid size-10 place-items-center rounded-xl text-xl" aria-hidden>
+                {f.emoji}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-accent text-base leading-6 font-black">{t(`family.${f.id}`)}</span>
+                <span className="text-muted text-xs">
+                  {t('picker.fits', { n: num(fits), total: num(games.length) })}
+                </span>
+              </span>
+              <IconChevronDown
+                size={20}
+                className={cn('text-muted transition-transform duration-200', isOpen && 'rotate-180')}
+              />
             </button>
             {isOpen && (
-              <div className="flex flex-col gap-2 p-1">
+              <div className="stagger flex flex-col gap-2 p-1 pt-1.5">
                 {games.map((g) => (
                   <GameCard
                     key={g.id}
@@ -140,13 +176,44 @@ export function GameConfigSheet({
   const invalid = mod?.validate?.(config as never, playerCount) ?? null;
   const Setup = mod?.screens.Setup;
   return (
-    <Sheet open={!!gameId} onClose={onClose} title={gameId ? `${t(`game.${gameId}.name`)}` : ''}>
+    <Sheet
+      open={!!gameId}
+      onClose={onClose}
+      title={
+        gameId ? (
+          <span className="flex items-center gap-2">
+            <span aria-hidden>{mod?.meta.emoji}</span>
+            {t(`game.${gameId}.name`)}
+          </span>
+        ) : (
+          ''
+        )
+      }
+      footer={
+        gameId ? (
+          <div data-family={mod?.family} className="flex flex-col gap-2">
+            {invalid && <Notice tone="warn">{tm(invalid)}</Notice>}
+            <Button
+              size="lg"
+              block
+              disabled={!mod}
+              onClick={() => mod && onConfirm(gameId, config)}
+              data-testid="confirm-game"
+            >
+              {t('lobby.chooseThis')}
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
       {gameId && (
         <div data-family={mod?.family} className="flex flex-col gap-3">
-          <p className="text-muted text-sm leading-7">{t(`game.${gameId}.desc`)}</p>
-          <Button variant="secondary" onClick={() => setHow(true)}>
-            ❓ {t('how.title')}
-          </Button>
+          <div className="flex items-start gap-3">
+            <p className="text-muted flex-1 text-sm leading-7">{t(`game.${gameId}.desc`)}</p>
+            <Button variant="secondary" size="sm" onClick={() => setHow(true)} className="shrink-0">
+              <IconHelp size={18} /> {t('how.short')}
+            </Button>
+          </div>
           {!mod && <Notice>{t('common.loading')}</Notice>}
           {mod && Setup && (
             <Suspense fallback={null}>
@@ -159,15 +226,6 @@ export function GameConfigSheet({
               />
             </Suspense>
           )}
-          {invalid && <Notice tone="warn">{tm(invalid)}</Notice>}
-          <Button
-            size="lg"
-            disabled={!mod}
-            onClick={() => mod && onConfirm(gameId, config)}
-            data-testid="confirm-game"
-          >
-            {t('lobby.chooseThis')}
-          </Button>
           <HowTo gameId={gameId} open={how} onClose={() => setHow(false)} />
         </div>
       )}

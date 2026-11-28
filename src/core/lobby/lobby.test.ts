@@ -119,8 +119,12 @@ describe('online lobby (host-authoritative over LocalTransport)', () => {
     await flush();
     expect(env.host.lobby.status).toBe('lobby'); // not everyone is ready
     expect(env.hostState.s?.lastError).toBe('not-ready');
+    const firstErrorAt = env.hostState.s?.errorAt;
+    expect(firstErrorAt).not.toBeNull();
     for (const p of phones) p.c.lobbyAction({ type: 'ready', ready: true });
     await flush();
+    // the room moved on: the "not everyone is ready" error doesn't linger
+    expect(env.hostState.s?.lastError).toBeNull();
     env.hostClient.lobbyAction({ type: 'start' });
     await flush();
     expect(env.host.lobby.status).toBe('playing');

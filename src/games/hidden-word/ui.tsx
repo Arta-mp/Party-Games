@@ -8,6 +8,7 @@ import {
   BigWord,
   Button,
   Card,
+  ChipSelect,
   HoldReveal,
   Notice,
   PlayerChip,
@@ -22,7 +23,7 @@ import {
 import { PackPicker } from '@/custom/PackPicker';
 import { InfoRolePicker } from '@/custom/RolePickers';
 import type { HWAction, HWView } from './core';
-import { itemsOf } from '@/content/builtin';
+import { wordCategories } from '@/content/builtin';
 import type { PackSelection } from '@/content/schema';
 import { secretGroups } from './sources';
 
@@ -49,19 +50,9 @@ export function HiddenWordSetup({
     v === 0
       ? t('common.noTimer')
       : t('common.minSec', { m: Math.floor(v / 60), s: num(v % 60).padStart(2, num(0)) });
-  const cats = useMemo(
-    () =>
-      'categories' in config
-        ? [
-            ...new Set(
-              itemsOf('words', undefined)
-                .map((w) => w.category)
-                .filter(Boolean) as string[],
-            ),
-          ]
-        : [],
-    [config],
-  );
+  // categories of the word packs actually selected for this game (custom packs included)
+  const packs = config.packs as PackSelection | undefined;
+  const cats = useMemo(() => ('categories' in config ? wordCategories(packs) : []), [config, packs]);
   return (
     <div className="flex flex-col gap-3">
       <Stepper
@@ -153,30 +144,13 @@ export function HiddenWordSetup({
       )}
       {'sources' in config && <SourcesPicker config={config} set={set} />}
       {'categories' in config && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-muted text-sm font-bold">{t('hw.cfg.categories')}</span>
-          <div className="flex flex-wrap gap-2">
-            {cats.map((c) => {
-              const list = config.categories as string[];
-              const on = list.includes(c);
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => set({ categories: on ? list.filter((x) => x !== c) : [...list, c] })}
-                  className={cn(
-                    'h-10 rounded-full border px-3 text-sm font-bold',
-                    on ? 'border-accent bg-accent/20' : 'border-border',
-                  )}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-          <span className="text-muted text-xs">{t('hw.cfg.categoriesHint')}</span>
-        </div>
+        <ChipSelect
+          label={t('hw.cfg.categories')}
+          hint={t('hw.cfg.categoriesHint')}
+          options={cats}
+          value={config.categories as string[]}
+          onChange={(categories) => set({ categories })}
+        />
       )}
       {'packs' in config && (
         <PackPicker kind={packKind} value={config.packs as never} onChange={(packs) => set({ packs })} />

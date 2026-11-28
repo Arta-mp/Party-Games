@@ -43,6 +43,8 @@ export interface ClientState {
   /** host clock − local clock */
   offset: number;
   lastError: string | null;
+  /** local time of the last error (a repeated error code is still a new event) */
+  errorAt: number | null;
   hostLostAt: number | null;
 }
 
@@ -67,6 +69,7 @@ export class ClientSession {
     rev: -1,
     offset: 0,
     lastError: null,
+    errorAt: null,
     hostLostAt: null,
   };
   private seq = 0;
@@ -121,19 +124,20 @@ export class ClientSession {
         break;
       case 'lobby': {
         const lobby = msg.lobby as unknown as LobbyState;
-        const patch: Partial<ClientState> = { lobby, offset };
+        // the room moved on: an earlier error (e.g. "not everyone is ready") no longer applies
+        const patch: Partial<ClientState> = { lobby, offset, lastError: null };
         if (lobby.status === 'lobby') Object.assign(patch, { view: null, gameId: null });
         this.set(patch);
         break;
       }
       case 'view':
         if (msg.rev < this.state.rev && msg.gameId === this.state.gameId) return;
-        this.set({ view: msg.view, gameId: msg.gameId, rev: msg.rev, offset });
+        this.set({ view: msg.view, gameId: msg.gameId, rev: msg.rev, offset, lastError: null });
         break;
       case 'error':
         if (msg.code === 'kicked' || msg.code === 'locked' || msg.code === 'in-game' || msg.code === 'full')
           this.set({ status: msg.code });
-        else this.set({ lastError: msg.code });
+        else this.set({ lastError: msg.code, errorAt: this.localNow() });
         break;
       case 'snapshot':
         this.opts.onPromote?.({ kind: 'snapshot', data: msg.data as HostSnapshot });
