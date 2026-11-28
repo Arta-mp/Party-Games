@@ -40,16 +40,17 @@ export function WordGrid({
         const open = revealed[i];
         return (
           <button
-            key={i}
+            // a revealed card is turned over (remount on reveal plays the flip once)
+            key={`${i}-${open ? 'open' : 'closed'}`}
             type="button"
             disabled={disabled || open || !onPick}
             onClick={() => onPick?.(i)}
             data-testid={`cell-${i}`}
             data-color={open ? c : undefined}
             className={cn(
-              'bg-surface-2 relative grid min-h-14 place-items-center rounded-lg p-0.5 text-center text-[11px] leading-4 font-bold break-words transition active:scale-95 disabled:active:scale-100',
+              'bg-surface-2 relative grid min-h-14 place-items-center rounded-lg p-0.5 text-center text-[11px] leading-4 font-bold break-words transition-[transform,background-color,box-shadow] duration-150 active:scale-95 disabled:active:scale-100',
               open && c ? FILL[c] : c ? HINT[c] : '',
-              open && 'opacity-90',
+              open && 'animate-flip-in opacity-90',
             )}
           >
             {w}

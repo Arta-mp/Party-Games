@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useIdentity } from '@/core/identity/store';
 import { CODE_RE, normalizeCode } from '@/core/net/code';
@@ -7,6 +7,7 @@ import { useNum, useT } from '@/i18n';
 import { Avatar, Badge, Button, Card, Screen, SectionTitle, Sheet, TextField } from '@/ui/kit';
 import { IconGlobe, IconKey, IconPencil, IconPhone, IconSettings, IconSparkles } from '@/ui/icons';
 import { GameCard } from '../components/GamePicker';
+import { useSettings } from '../settings';
 import { HowTo } from '../components/HowTo';
 
 export function Home() {
@@ -20,6 +21,15 @@ export function Home() {
   const [how, setHow] = useState<string | null>(null);
   const valid = CODE_RE.test(code);
   const total = FAMILIES.reduce((s, f) => s + gamesOf(f.id).length, 0);
+  // connect to the signalling relays while the player is still choosing, so creating or joining a
+  // lobby doesn't start with 1–5 s of relay handshakes (the network code itself stays lazy-loaded)
+  useEffect(() => {
+    const id = setTimeout(
+      () => void import('@/core/net/factory').then((m) => m.prewarmTransport(useSettings.getState())),
+      300,
+    );
+    return () => clearTimeout(id);
+  }, []);
 
   return (
     <Screen

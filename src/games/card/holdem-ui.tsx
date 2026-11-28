@@ -3,9 +3,9 @@ import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { useNum, useT, useTm } from '@/i18n';
 import { play } from '@/lib/fx';
 import { cn } from '@/ui/cn';
-import { Avatar, Badge, Button, Card, Notice, Segmented, Stepper, Timer } from '@/ui/kit';
+import { AnimatedNumber, Avatar, Badge, Button, Card, Notice, Segmented, Stepper, Timer } from '@/ui/kit';
 import type { HoldemAction, HoldemConfig, HoldemView } from './holdem';
-import { isRed, rankOf, RANKS, SUITS, suitOf, type CardId } from './poker';
+import { CardBack, PlayingCard } from './PlayingCard';
 
 // ------------------------------------------------------------------ setup
 
@@ -88,49 +88,7 @@ export function HoldemSetup({ config, onChange }: SetupProps<HoldemConfig>) {
 
 // ------------------------------------------------------------------ cards
 
-export function PlayingCard({
-  card,
-  size = 'md',
-  hidden,
-}: {
-  card: CardId | null;
-  size?: 'sm' | 'md' | 'lg';
-  hidden?: boolean;
-}) {
-  const dims = { sm: 'h-11 w-8 text-xs', md: 'h-16 w-11 text-base', lg: 'h-28 w-20 text-2xl' }[size];
-  if (card == null)
-    return <span className={cn('rounded-lg border-2 border-dashed border-white/25', dims)} aria-hidden />;
-  if (hidden)
-    return (
-      <span
-        className={cn(
-          'rounded-lg border-2 border-white/80 bg-[repeating-linear-gradient(45deg,#7c3aed_0_6px,#5b21b6_6px_12px)] shadow-md',
-          dims,
-        )}
-        aria-label="card"
-      />
-    );
-  const red = isRed(card);
-  const rank = RANKS[rankOf(card)];
-  const suit = SUITS[suitOf(card)];
-  return (
-    <span
-      className={cn(
-        'ltr animate-pop relative flex flex-col justify-between rounded-lg bg-white p-1 leading-none font-black shadow-md',
-        red ? 'text-[#d61f3c]' : 'text-[#111]',
-        dims,
-      )}
-      aria-label={`${rank}${suit}`}
-      data-testid="playing-card"
-    >
-      <span className="self-start">{rank}</span>
-      <span className={cn('self-center', size === 'lg' ? 'text-4xl' : size === 'md' ? 'text-xl' : 'text-sm')}>
-        {suit}
-      </span>
-      <span className="rotate-180 self-end">{rank}</span>
-    </span>
-  );
-}
+export { PlayingCard };
 
 function Chips({ n, className }: { n: number; className?: string }) {
   const num = useNum();
@@ -203,29 +161,43 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
       </div>
       {view.mode === 'virtual' ? (
         <div className="flex gap-1.5" data-testid="board">
-          {boardSlots.map((c, i) => (
-            <PlayingCard key={i} card={c} />
-          ))}
+          {boardSlots.map((c, i) =>
+            c == null ? (
+              <PlayingCard key={`slot-${i}`} card={null} />
+            ) : (
+              // the flop lands one card after another; turn and river on their own
+              <PlayingCard key={`${view.hand}-${c}`} card={c} deal delay={i < 3 ? i * 0.14 : 0} />
+            ),
+          )}
         </div>
       ) : (
         <div className="flex flex-col items-center gap-1 py-2 text-center" data-testid="board">
           <span className="flex gap-1.5" aria-hidden>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <PlayingCard
-                key={i}
-                card={i < { preflop: 0, flop: 3, turn: 4, river: 5 }[view.street] ? 0 : null}
-                hidden
-                size="sm"
-              />
-            ))}
+            {[0, 1, 2, 3, 4].map((i) =>
+              i < { preflop: 0, flop: 3, turn: 4, river: 5 }[view.street] ? (
+                <CardBack key={`${view.hand}-${i}`} size="sm" className="animate-pop" />
+              ) : (
+                <PlayingCard key={`slot-${i}`} card={null} size="sm" />
+              ),
+            )}
           </span>
           <span className="text-sm font-bold">{t(`poker.physicalStreet.${view.street}`)}</span>
         </div>
       )}
       <div className="flex items-center gap-2">
         <Badge className="bg-black/35 text-white">{streetBadge}</Badge>
-        <span className="rounded-full bg-black/40 px-3 py-1 text-lg" data-testid="pot">
-          {t('poker.pot')} <Chips n={view.pot} />
+        <span
+          className="flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1 text-lg"
+          data-testid="pot"
+        >
+          {t('poker.pot')}
+          <span className="inline-flex items-center gap-1 font-black">
+            <span
+              aria-hidden
+              className="inline-block size-3.5 rounded-full border-2 border-dashed border-white bg-[#e6b54a]"
+            />
+            <AnimatedNumber value={view.pot} />
+          </span>
         </span>
       </div>
     </div>
@@ -244,10 +216,10 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
               key={s.id}
               data-testid={`seat-${s.name}`}
               className={cn(
-                'bg-surface flex flex-col gap-1 rounded-2xl border p-2 transition',
-                turn ? 'border-accent ring-accent animate-pulse ring-2' : 'border-border',
+                'bg-surface flex flex-col gap-1 rounded-2xl border p-2 transition-[opacity,box-shadow,border-color] duration-300',
+                turn ? 'border-accent ring-accent shadow-glow ring-2' : 'border-border',
                 (s.folded || s.left) && 'opacity-45',
-                winner && 'border-success ring-success ring-2',
+                winner && 'border-success ring-success animate-pop-in ring-2',
               )}
             >
               <div className="flex items-center gap-1.5">
@@ -266,7 +238,7 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
               </div>
               <div className="flex items-center justify-between text-xs">
                 <Chips n={s.stack} className="text-text" />
-                {s.bet > 0 && <Chips n={s.bet} className="text-accent" />}
+                {s.bet > 0 && <Chips key={s.bet} n={s.bet} className="text-accent animate-bump" />}
               </div>
               <div className="flex min-h-5 items-center gap-1 text-[11px]">
                 {s.allIn && (
@@ -282,8 +254,9 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
                 )}
                 {s.cards && s.id !== me && (
                   <span className="ms-auto flex gap-0.5">
-                    {s.cards.map((c) => (
-                      <PlayingCard key={c} card={c} size="sm" />
+                    {s.cards.map((c, j) => (
+                      // showdown: the hand is turned over in front of everyone
+                      <PlayingCard key={`${view.hand}-${c}`} card={c} size="sm" deal delay={j * 0.12} />
                     ))}
                   </span>
                 )}
@@ -304,8 +277,16 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
         aria-label={showHole ? t('poker.hideCards') : t('poker.showCards')}
         data-testid="toggle-hole"
       >
-        {view.me.hole.map((c) => (
-          <PlayingCard key={c} card={c} size="lg" hidden={!showHole} />
+        {view.me.hole.map((c, i) => (
+          <PlayingCard
+            key={`${view.hand}-${c}`}
+            card={c}
+            size="lg"
+            hidden={!showHole}
+            deal
+            delay={i * 0.16}
+            mucked={!!seat?.folded}
+          />
         ))}
       </button>
       <div className="flex min-w-0 flex-1 flex-col gap-1">

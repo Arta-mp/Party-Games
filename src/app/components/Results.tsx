@@ -4,7 +4,7 @@ import { sessionAwards, type LobbyState } from '@/core/lobby/lobby';
 import { useNum, useT, useTm } from '@/i18n';
 import { play } from '@/lib/fx';
 import { IconSparkles, IconTrophy } from '@/ui/icons';
-import { Avatar, Badge, Card, Confetti, SectionTitle } from '@/ui/kit';
+import { AnimatedNumber, Avatar, Badge, Bar, Card, Confetti, SectionTitle } from '@/ui/kit';
 import { cn } from '@/ui/cn';
 
 const MEDAL = ['bg-brand text-brand-ink', 'bg-[#c9cbd6] text-black', 'bg-[#d39a6a] text-black'];
@@ -31,13 +31,12 @@ export function Scoreboard({ players, scores }: { players: Player[]; scores: Rec
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="truncate leading-5 font-bold">{p.name}</span>
               <span className="bg-surface-2 h-1.5 overflow-hidden rounded-full">
-                <span
-                  className="bg-accent block h-full rounded-full transition-[width] duration-500"
-                  style={{ width: `${Math.max(0, (v / top) * 100)}%` }}
-                />
+                <Bar fraction={v / top} delay={0.1 + i * 0.05} className="bg-accent" />
               </span>
             </span>
-            <span className="text-accent tabular min-w-8 text-end text-lg font-black">{num(v)}</span>
+            <span className="text-accent min-w-8 text-end text-lg font-black">
+              <AnimatedNumber value={v} />
+            </span>
           </div>
         );
       })}

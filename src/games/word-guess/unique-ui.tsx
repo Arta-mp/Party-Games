@@ -51,13 +51,15 @@ export function UniquePlay({ view, dispatch, me, isHost }: PlayProps<UniqueView,
   );
   const clueList = view.clues && (
     <div className="flex flex-wrap gap-2" data-testid="clues">
-      {view.clues.map((c) => (
+      {view.clues.map((c, i) => (
         <span
           key={c.p}
+          // clues are turned over one by one; crossed-out duplicates are visibly struck
           className={cn(
-            'rounded-xl px-3 py-2 font-bold',
+            'animate-flip-in rounded-xl px-3 py-2 font-bold transition-[opacity,color] duration-300',
             c.kept ? 'bg-accent/20' : 'bg-surface-2 text-muted line-through',
           )}
+          style={{ animationDelay: `${i * 70}ms` }}
         >
           {c.text}
           {!amGuesser && <span className="text-muted ms-1 text-xs font-normal">({name(c.p)})</span>}

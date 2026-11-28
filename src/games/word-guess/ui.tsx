@@ -1,4 +1,6 @@
+import { AnimatePresence, m, type Variants } from 'motion/react';
 import { useMemo, type ComponentType } from 'react';
+import { EASE_OUT } from '@/ui/motion';
 import { wordCategories } from '@/content/builtin';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { PackPicker } from '@/custom/PackPicker';
@@ -22,6 +24,22 @@ import type { WGAction, WGView } from './core';
 import { useTilt } from './tilt';
 
 const TEAM_COLORS = ['bg-team-a', 'bg-team-b', 'bg-success', 'bg-brand'];
+
+/** card swap: rises in; leaves up when guessed, sideways when skipped or buzzed (transform strings: GPU) */
+const CARD_MOTION: Variants = {
+  enter: { opacity: 0, transform: 'translateY(18px) scale(0.96)' },
+  center: {
+    opacity: 1,
+    transform: 'translateY(0px) scale(1)',
+    transition: { duration: 0.24, ease: EASE_OUT },
+  },
+  exit: (result: 'correct' | 'skip' | 'buzz' | null) => ({
+    opacity: 0,
+    transform:
+      result === 'correct' ? 'translateY(-36px) scale(0.94)' : 'translateX(-56px) rotate(-6deg) scale(0.96)',
+    transition: { duration: 0.16, ease: EASE_OUT },
+  }),
+};
 
 type Cfg = {
   targetScore: number;
@@ -209,7 +227,7 @@ export function Teams({ view }: { view: WGView }) {
               <span className={cn('size-3 rounded-full', TEAM_COLORS[i % 4])} />
               {solo ? name(team[0]!) : t('wg.team', { n: i + 1 })}
             </span>
-            <b className="text-xl" data-testid={`score-${i}`}>
+            <b key={view.scores[i] ?? 0} className="animate-bump text-xl" data-testid={`score-${i}`}>
               {num(view.scores[i] ?? 0)}
             </b>
           </div>
@@ -262,6 +280,7 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
 
   if (view.phase === 'turn') {
     const opponent = !amPerformer && view.myTeam >= 0 && view.myTeam !== view.performerTeam;
+    const lastResult = view.log[view.log.length - 1]?.result ?? null;
     return (
       <div className="flex flex-col gap-3">
         {view.endsAt && (
@@ -274,28 +293,41 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
           />
         )}
         {view.card ? (
-          <Card
-            className={cn(
-              'border-accent flex flex-col items-center gap-3 border-2 py-8',
-              view.mode === 'word.forehead' && 'py-14',
-            )}
-            data-testid="wg-card"
-          >
-            {view.card.category && <Badge>{view.card.category}</Badge>}
-            <BigWord className={view.mode === 'word.forehead' ? 'text-6xl' : ''}>
-              <span data-testid="wg-word">{view.card.word}</span>
-            </BigWord>
-            {view.card.extra.length > 0 && (
-              <div className="border-border flex flex-col items-center gap-1 border-t pt-3">
-                <span className="text-danger text-xs">{t('wg.forbidden')}</span>
-                {view.card.extra.map((x) => (
-                  <span key={x} className="text-muted font-bold">
-                    {x}
-                  </span>
-                ))}
-              </div>
-            )}
-          </Card>
+          // the finished card leaves the way it was played (up = got it, sideways = skipped),
+          // the next one rises in; one card at a time so the word is never shown twice
+          <AnimatePresence mode="wait" initial={false} custom={lastResult}>
+            <m.div
+              key={`${view.log.length}-${view.card.word}`}
+              custom={lastResult}
+              variants={CARD_MOTION}
+              initial="enter"
+              animate="center"
+              exit="exit"
+            >
+              <Card
+                className={cn(
+                  'border-accent flex flex-col items-center gap-3 border-2 py-8',
+                  view.mode === 'word.forehead' && 'py-14',
+                )}
+                data-testid="wg-card"
+              >
+                {view.card.category && <Badge>{view.card.category}</Badge>}
+                <BigWord className={view.mode === 'word.forehead' ? 'text-6xl' : ''}>
+                  <span data-testid="wg-word">{view.card.word}</span>
+                </BigWord>
+                {view.card.extra.length > 0 && (
+                  <div className="border-border flex flex-col items-center gap-1 border-t pt-3">
+                    <span className="text-danger text-xs">{t('wg.forbidden')}</span>
+                    {view.card.extra.map((x) => (
+                      <span key={x} className="text-muted font-bold">
+                        {x}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </m.div>
+          </AnimatePresence>
         ) : (
           <Card className="py-10 text-center text-2xl font-black">
             🤔 {t('wg.guessNow', { name: performerName })}

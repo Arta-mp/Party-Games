@@ -381,7 +381,11 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
         )}
         <div className="flex max-h-40 flex-col-reverse gap-1 overflow-y-auto" data-testid="guess-feed">
           {[...view.guesses].reverse().map((g, i) => (
-            <span key={i} className={cn('text-sm', g.ok ? 'text-success font-bold' : 'text-muted')}>
+            // stable keys: only a new guess animates in
+            <span
+              key={view.guesses.length - i}
+              className={cn('animate-pop text-sm', g.ok ? 'text-success font-bold' : 'text-muted')}
+            >
               {name(g.p)}: {g.ok ? (g.text ? `${g.text} ✅` : t('draw.gotIt')) : g.text}
             </span>
           ))}

@@ -11,6 +11,7 @@ import {
   Card,
   HoldReveal,
   Notice,
+  PhaseBanner,
   PlayerChip,
   PlayerPicker,
   SectionTitle,
@@ -345,7 +346,26 @@ function Notes({ view }: { view: MafiaView }) {
   );
 }
 
-export function MafiaPlay({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaView, MafiaAction>) {
+/** night falls / the town wakes up: a short title card on the way in (moderated games have no cycle) */
+export function MafiaPlay(props: PlayProps<MafiaView, MafiaAction>) {
+  const t = useT();
+  const { view } = props;
+  const night = view.phase === 'night';
+  const day = view.phase === 'dawn' || (view.phase === 'day' && view.night === 0);
+  const id = view.kind === 'moderated' ? null : night ? `n${view.night}` : day ? `d${view.night}` : null;
+  return (
+    <>
+      <PhaseBanner
+        id={id}
+        icon={night ? '🌙' : '☀️'}
+        title={night ? t('mafia.nightN', { n: view.night }) : t('mafia.dayN', { n: Math.max(1, view.night) })}
+      />
+      <MafiaTable {...props} />
+    </>
+  );
+}
+
+function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaView, MafiaAction>) {
   const t = useT();
   const num = useNum();
   const [pick, setPick] = useState<string | null>(null);

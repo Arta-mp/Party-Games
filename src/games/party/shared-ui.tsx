@@ -1,6 +1,6 @@
 import type { Player, PlayerId } from '@/core/engine/types';
 import { useNum } from '@/i18n';
-import { Avatar, Card } from '@/ui/kit';
+import { AnimatedNumber, Avatar, Bar, Card } from '@/ui/kit';
 
 /** Horizontal bar chart of votes per player (used by «کی احتمالاً» and friends). */
 export function VoteBars({
@@ -18,15 +18,16 @@ export function VoteBars({
     .filter((p) => counts[p.id])
     .sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
   return (
-    <Card className="flex flex-col gap-3" data-testid="vote-bars">
-      {rows.map((p) => (
+    <Card className="stagger flex flex-col gap-3" data-testid="vote-bars">
+      {rows.map((p, i) => (
         <div key={p.id} className="flex items-center gap-2">
           <Avatar name={p.name} size={30} />
           <span className="w-20 truncate text-sm font-bold">{p.name}</span>
           <div className="bg-surface-2 h-6 flex-1 overflow-hidden rounded-full">
-            <div
-              className={`h-full rounded-full transition-[width] duration-300 ${highlight?.includes(p.id) ? 'bg-accent' : 'bg-muted/50'}`}
-              style={{ width: `${((counts[p.id] ?? 0) / max) * 100}%` }}
+            <Bar
+              fraction={(counts[p.id] ?? 0) / max}
+              delay={0.08 + i * 0.06}
+              className={highlight?.includes(p.id) ? 'bg-accent' : 'bg-muted/50'}
             />
           </div>
           <span className="w-6 text-center font-black">{num(counts[p.id] ?? 0)}</span>
@@ -37,7 +38,6 @@ export function VoteBars({
 }
 
 export function TotalsTable({ players, totals }: { players: Player[]; totals: Record<PlayerId, number> }) {
-  const num = useNum();
   return (
     <Card className="flex flex-col gap-2">
       {[...players]
@@ -46,7 +46,9 @@ export function TotalsTable({ players, totals }: { players: Player[]; totals: Re
           <div key={p.id} className="flex items-center gap-2">
             <Avatar name={p.name} size={28} />
             <span className="flex-1 truncate">{p.name}</span>
-            <b className="text-accent">{num(totals[p.id] ?? 0)}</b>
+            <b className="text-accent">
+              <AnimatedNumber value={totals[p.id] ?? 0} />
+            </b>
           </div>
         ))}
     </Card>
