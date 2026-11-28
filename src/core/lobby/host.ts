@@ -45,6 +45,12 @@ type LocalSink = (msg: HostMsg) => void;
 const LOCAL = 'local:';
 
 /**
+ * A player who is disconnected this long counts as away: the running game skips their turns (a
+ * player who leaves on purpose is away at once). Short drops — a locked screen, a tunnel — don't count.
+ */
+export const AWAY_AFTER_MS = 15_000;
+
+/**
  * §4.3 host-authoritative server running on the lobby creator's phone.
  * Clients only send actions; the host validates (Zod), reduces, and sends every player
  * *only their own* view (toPeer). broadcast is used solely for the public lobby state.
@@ -55,6 +61,10 @@ export class HostSession {
   private devices = new Map<string, PlayerId>();
   private peers = new Map<string, PlayerId>(); // peer id → player
   private banned = new Set<string>();
+  /** players who left the room on purpose (away at once, see AWAY_AFTER_MS) */
+  private gone = new Set<PlayerId>();
+  /** last away list given to the running game */
+  private awayKey = '';
   private locals = new Map<string, LocalSink>();
   private rev = 0;
   private subs: Unsubscribe[] = [];
@@ -230,6 +240,7 @@ export class HostSession {
       this.lobby = addPlayer(this.lobby, id, msg.name, now);
     }
     this.devices.set(msg.deviceId, id);
+    this.gone.delete(id);
     for (const [p, pid] of this.peers) if (pid === id && p !== peer) this.peers.delete(p);
     this.peers.set(peer, id);
     this.lobby = setConnected(this.lobby, id, true, now);
@@ -265,6 +276,16 @@ export class HostSession {
         const taken = l.players.filter((p) => p.id !== actor).map((p) => p.name);
         if (taken.includes(name)) return this.sendTo(actor, { t: 'error', code: 'name-taken' });
         this.lobby = { ...l, players: l.players.map((p) => (p.id === actor ? { ...p, name } : p)) };
+        break;
+      }
+      case 'leave': {
+        // the host leaves through handOver(), never through this
+        if (this.isHost(actor)) return;
+        this.gone.add(actor);
+        for (const peer of this.peerOf(actor)) this.peers.delete(peer);
+        this.lobby =
+          l.status === 'lobby' ? removePlayer(l, actor) : setConnected(l, actor, false, this.deps.now());
+        this.syncAway();
         break;
       }
       default:
@@ -321,6 +342,7 @@ export class HostSession {
           hostId: l.hostId,
           local: false,
         });
+        this.awayKey = '';
         this.rev++;
         this.lobby = {
           ...this.lobby,
@@ -367,6 +389,7 @@ export class HostSession {
       this.afterGameChange();
       changed = true;
     }
+    if (this.syncAway()) changed = true;
     const swept = sweep(this.lobby, now);
     if (swept !== this.lobby) {
       this.lobby = swept;
@@ -374,6 +397,33 @@ export class HostSession {
       changed = true;
     }
     if (changed) this.persist();
+  }
+
+  /** players of the running game who are away right now: left, kicked, or offline too long (never the host) */
+  awayPlayers(now = this.deps.now()): PlayerId[] {
+    if (!this.runner) return [];
+    return this.runner.players
+      .map((p) => p.id)
+      .filter((id) => {
+        if (id === this.lobby.hostId) return false;
+        if (this.gone.has(id)) return true;
+        const lp = this.lobby.players.find((p) => p.id === id);
+        return !lp || (!lp.connected && now - lp.lastSeen >= AWAY_AFTER_MS);
+      });
+  }
+
+  /** hands the away list to the running game so it can skip their turns; true when the game changed */
+  private syncAway(): boolean {
+    if (!this.runner || this.lobby.status !== 'playing') return false;
+    const now = this.deps.now();
+    const away = this.awayPlayers(now);
+    const key = away.join(',');
+    // every tick while someone is away (new turns keep coming up), once more when everyone is back
+    if (away.length === 0 && key === this.awayKey) return false;
+    this.awayKey = key;
+    if (!this.runner.setAway(away, now)) return false;
+    this.afterGameChange();
+    return true;
   }
 
   private afterGameChange() {

@@ -247,6 +247,36 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
                 { value: 'host', label: t('hw.cfg.voteHost') },
               ]}
             />
+            {config.voteMode === 'secret' && (
+              <Stepper
+                label={t('hw.cfg.voteTime')}
+                hint={t('hw.cfg.voteTimeHint')}
+                value={config.voteSeconds ?? 0}
+                min={0}
+                max={300}
+                step={15}
+                format={(v) => (v ? t('common.seconds', { n: num(v) }) : t('common.noTimer'))}
+                onChange={(voteSeconds) => onChange({ ...config, voteSeconds })}
+              />
+            )}
+            <Stepper
+              label={t('mafia.cfg.night')}
+              hint={t('mafia.cfg.nightHint')}
+              value={config.nightSeconds ?? 0}
+              min={0}
+              max={600}
+              step={15}
+              format={(v) => (v ? t('common.seconds', { n: num(v) }) : t('common.noTimer'))}
+              onChange={(nightSeconds) => onChange({ ...config, nightSeconds })}
+            />
+            {kind !== 'onenight' && (
+              <Toggle
+                label={t('mafia.cfg.intro')}
+                hint={t('mafia.cfg.introHint')}
+                checked={config.introNight ?? false}
+                onChange={(introNight) => onChange({ ...config, introNight })}
+              />
+            )}
             <Button variant="ghost" onClick={() => setAdvanced(!advanced)}>
               ⚙️ {t('mafia.cfg.priorities')} {advanced ? '▴' : '▾'}
             </Button>
@@ -338,6 +368,17 @@ export function MafiaPlay({ view, dispatch, me, isHost, now, mode }: PlayProps<M
       <Badge>{t('mafia.aliveN', { n: view.alive.length })}</Badge>
       {view.me && !amAlive && view.phase !== 'reveal' && (
         <Badge className="bg-danger/20 text-text">💀 {t('mafia.youDead')}</Badge>
+      )}
+      {view.endsAt && (view.phase === 'night' || view.phase === 'vote' || view.phase === 'final') && (
+        <span className="ms-auto">
+          <Timer
+            endsAt={view.endsAt}
+            total={view.timerTotal}
+            now={now}
+            size={64}
+            onTick={(s) => s > 0 && s <= 5 && play('tick')}
+          />
+        </span>
       )}
     </div>
   );
@@ -668,7 +709,7 @@ export function MafiaPlay({ view, dispatch, me, isHost, now, mode }: PlayProps<M
         {view.endsAt && (
           <Timer
             endsAt={view.endsAt}
-            total={Math.round((view.endsAt - now()) / 1000)}
+            total={view.timerTotal}
             now={now}
             onTick={(s) => s > 0 && play('tick')}
           />
@@ -732,7 +773,7 @@ export function MafiaPlay({ view, dispatch, me, isHost, now, mode }: PlayProps<M
         {view.endsAt && (
           <Timer
             endsAt={view.endsAt}
-            total={Math.round((view.endsAt - now()) / 1000)}
+            total={view.timerTotal}
             now={now}
             size={120}
             onTick={(s) => s > 0 && s <= 5 && play('tick')}

@@ -5,7 +5,7 @@ import { loadGame } from '@/games/registry';
 import type { HWState, HWView } from '@/games/hidden-word/core';
 import { GameRunner } from '@/core/engine/runner';
 import { ClientSession, HOST_GRACE_MS, transportLink, type ClientState, type Promotion } from './client';
-import { HostSession, type HostSnapshot } from './host';
+import { AWAY_AFTER_MS, HostSession, type HostSnapshot } from './host';
 import { electHost, sessionAwards, sweep, type LobbyState } from './lobby';
 
 let clock = 1_000_000;
@@ -556,5 +556,57 @@ describe('online lobby (host-authoritative over LocalTransport)', () => {
     const awards = sessionAwards(l);
     expect(awards).toContainEqual({ key: 'award.night', playerId: 'b', value: 5 });
     expect(awards).toContainEqual({ key: 'award.spy', playerId: 'a', value: 2 });
+  });
+});
+
+describe('players who leave or drop mid-game are skipped', () => {
+  async function inGame() {
+    const env = setup();
+    await env.host.start();
+    const phones = ['a1', 'b2', 'c3'].map((n) => env.join(n));
+    await flush();
+    for (const p of phones) p.c.lobbyAction({ type: 'ready', ready: true });
+    env.hostClient.lobbyAction({ type: 'select', gameId: 'spy.classic', config: { roundSeconds: 0 } });
+    await flush();
+    env.hostClient.lobbyAction({ type: 'start' });
+    await flush();
+    // everyone but the last phone has seen their card
+    for (const c of [env.hostClient, phones[0]!.c, phones[1]!.c]) c.gameAction({ type: 'ack' });
+    await flush();
+    expect((env.host.runner!.state as HWState).phase).toBe('reveal');
+    return { env, phones };
+  }
+  const tick = async () => {
+    await vi.advanceTimersByTimeAsync(200);
+    await flush();
+  };
+
+  it('a player who leaves on purpose is skipped at once', async () => {
+    const { env, phones } = await inGame();
+    phones[2]!.c.lobbyAction({ type: 'leave' });
+    await flush();
+    await tick();
+    expect((env.host.runner!.state as HWState).phase).toBe('discuss');
+    expect(env.host.lobby.players.find((p) => p.name === 'c3')?.connected).toBe(false);
+  });
+
+  it('a dropped player is waited for a while, then skipped', async () => {
+    const { env, phones } = await inGame();
+    env.hub.drop(phones[2]!.t.selfId!);
+    await flush();
+    clock += AWAY_AFTER_MS - 1000;
+    await tick();
+    expect((env.host.runner!.state as HWState).phase).toBe('reveal');
+    clock += 1000;
+    await tick();
+    expect((env.host.runner!.state as HWState).phase).toBe('discuss');
+    expect(env.host.awayPlayers()).toEqual([phones[2]!.c.state.playerId]);
+  });
+
+  it('the host itself is never counted as away', async () => {
+    const { env } = await inGame();
+    clock += AWAY_AFTER_MS * 2;
+    await tick();
+    expect(env.host.awayPlayers()).not.toContain('p1');
   });
 });

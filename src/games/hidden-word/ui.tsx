@@ -82,6 +82,34 @@ export function HiddenWordSetup({
           { value: 'host', label: t('hw.cfg.voteHost') },
         ]}
       />
+      {config.voteMode === 'secret' && 'voteSeconds' in config && (
+        <Stepper
+          label={t('hw.cfg.voteTime')}
+          hint={t('hw.cfg.voteTimeHint')}
+          value={config.voteSeconds as number}
+          min={0}
+          max={300}
+          step={15}
+          onChange={(v) => set({ voteSeconds: v })}
+          format={fmtTime}
+        />
+      )}
+      {'tieRevote' in config && (
+        <Toggle
+          label={t('hw.cfg.tieRevote')}
+          hint={t('hw.cfg.tieRevoteHint')}
+          checked={config.tieRevote as boolean}
+          onChange={(v) => set({ tieRevote: v })}
+        />
+      )}
+      {'spyCanGuess' in config && (packKind === 'locations' || packKind === 'words') && (
+        <Toggle
+          label={t('hw.cfg.spyCanGuess')}
+          hint={t('hw.cfg.spyCanGuessHint')}
+          checked={config.spyCanGuess as boolean}
+          onChange={(v) => set({ spyCanGuess: v })}
+        />
+      )}
       {'spyCount' in config && (
         <Stepper
           label={t('hw.cfg.spyCount')}
@@ -325,7 +353,7 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
   const lastOut = view.lastOut && (
     <Notice tone="warn">
       {t('hw.lastOut', { name: name(view.lastOut.id) })}
-      {view.lastOut.roleName && ` — ${view.lastOut.emoji} ${view.lastOut.roleName}`}
+      {view.lastOut.roleName && ` â€” ${view.lastOut.emoji} ${view.lastOut.roleName}`}
     </Notice>
   );
 
@@ -337,7 +365,7 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
         {view.endsAt ? (
           <Timer
             endsAt={view.endsAt}
-            total={Math.max(1, Math.round((view.endsAt - now()) / 1000))}
+            total={view.timerTotal}
             now={now}
             onTick={(s) => s <= 10 && s > 0 && play('tick')}
           />
@@ -420,6 +448,15 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
       <div className="flex flex-col gap-3">
         {header}
         {lastOut}
+        {view.endsAt && (
+          <Timer
+            endsAt={view.endsAt}
+            total={view.timerTotal}
+            now={now}
+            size={120}
+            onTick={(s) => s <= 5 && s > 0 && play('tick')}
+          />
+        )}
         {canVote ? (
           <>
             <h2 className="text-xl font-black">{t('hw.voteWho')}</h2>
@@ -444,7 +481,7 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
             <Notice>{t('hw.votesIn', { n: view.voted.length, total: view.alive.length })}</Notice>
             <div className="flex flex-col gap-2">
               {alivePlayers.map((p) => (
-                <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? '✅' : '⏳'} />
+                <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? 'âœ…' : 'â³'} />
               ))}
             </div>
           </>

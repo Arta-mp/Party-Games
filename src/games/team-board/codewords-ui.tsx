@@ -91,6 +91,24 @@ export function CodewordsSetup({ config, onChange, players }: SetupProps<CWConfi
         format={(v) => (v ? t('common.seconds', { n: num(v) }) : t('common.noTimer'))}
         onChange={(turnSeconds) => onChange({ ...config, turnSeconds })}
       />
+      <Stepper
+        label={t('cw.cfg.clueTime')}
+        hint={t('cw.cfg.clueTimeHint')}
+        value={config.clueSeconds ?? 0}
+        min={0}
+        max={600}
+        step={15}
+        format={(v) => (v ? t('common.seconds', { n: num(v) }) : t('common.noTimer'))}
+        onChange={(clueSeconds) => onChange({ ...config, clueSeconds })}
+      />
+      <Stepper
+        label={t('cw.cfg.assassins')}
+        hint={t('cw.cfg.assassinsHint')}
+        value={config.assassins ?? 1}
+        min={1}
+        max={3}
+        onChange={(assassins) => onChange({ ...config, assassins })}
+      />
       <PackPicker kind="words" value={config.packs} onChange={(packs) => onChange({ ...config, packs })} />
     </div>
   );
@@ -141,8 +159,11 @@ export function CodewordsPlay({ view, dispatch, me, now }: PlayProps<CWView, CWA
         <Card className="flex items-center justify-center gap-3 py-3 text-xl font-black" data-testid="clue">
           <span>«{view.clue.word}»</span>
           <Badge className="text-lg">{view.clue.count === 0 ? '∞' : num(view.clue.count)}</Badge>
-          {view.endsAt && <Timer endsAt={view.endsAt} total={60} now={now} size={56} />}
+          {view.endsAt && <Timer endsAt={view.endsAt} total={view.timerTotal} now={now} size={56} />}
         </Card>
+      )}
+      {view.phase === 'clue' && view.endsAt && (
+        <Timer endsAt={view.endsAt} total={view.timerTotal} now={now} size={88} />
       )}
       <WordGrid
         words={view.words}

@@ -3,6 +3,7 @@ import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
 import { compactFa, sameAnswer } from '@/lib/normalize';
+import { isAway, present, sameIds } from '../away';
 import { META } from '../meta';
 import { UniquePlay, UniqueSetup } from './unique-ui';
 
@@ -13,6 +14,10 @@ import { UniquePlay, UniqueSetup } from './unique-ui';
 export const uniqueConfig = z.object({
   rounds: z.number().int().min(3).max(20).default(10),
   packs: packSelection.default({ builtin: ['topics-fa'], custom: [] }),
+  /** word categories to draw from; empty = all */
+  categories: z.array(z.string()).default([]),
+  /** the original rule: a wrong guess (not a pass) also throws away the next card */
+  wrongCostsCard: z.boolean().default(false),
 });
 export type UniqueConfig = z.infer<typeof uniqueConfig>;
 
@@ -39,6 +44,9 @@ export interface UniqueState {
   correct: boolean | null;
   score: number;
   history: { word: string; ok: boolean }[];
+  wrongCostsCard?: boolean;
+  /** online players who left or dropped: nobody waits for their clue, their guessing turn is passed */
+  away?: PlayerId[];
 }
 
 export interface UniqueView {
@@ -69,6 +77,28 @@ export function uniqueClues(clues: Record<PlayerId, string>, word: string): Play
 
 const guesserOf = (s: UniqueState) => s.players[s.round % s.players.length]!.id;
 
+/** every clue-giver who is still here has written (and at least one clue is in) */
+const allClues = (s: UniqueState) => {
+  const g = guesserOf(s);
+  const givers = present(
+    s,
+    s.players.map((p) => p.id),
+  ).filter((p) => p !== g);
+  return Object.keys(s.clues).length > 0 && givers.every((p) => s.clues[p]);
+};
+
+function toGuess(s: UniqueState) {
+  s.kept = uniqueClues(s.clues, s.words[s.round]!);
+  s.phase = 'guess';
+}
+
+function settleGuess(s: UniqueState, text: string | null) {
+  s.guess = text;
+  s.correct = text != null ? sameAnswer(text, s.words[s.round]!) : false;
+  if (s.correct) s.score++;
+  s.phase = 'result';
+}
+
 export const uniqueClue: GameModule<UniqueConfig, UniqueState, UniqueAction, UniqueView> = {
   id: 'word.unique',
   family: 'word-guess',
@@ -81,9 +111,19 @@ export const uniqueClue: GameModule<UniqueConfig, UniqueState, UniqueAction, Uni
     hostId: opts.hostId,
     players: rng.shuffle(players),
     words: rng.sample(
-      itemsOf('words', cfg.packs).map((w) => w.word),
+      [
+        ...new Set(
+          (() => {
+            const all = itemsOf('words', cfg.packs);
+            const cats = cfg.categories ?? [];
+            const some = cats.length ? all.filter((w) => w.category && cats.includes(w.category)) : all;
+            return (some.length ? some : all).map((w) => w.word);
+          })(),
+        ),
+      ],
       cfg.rounds,
     ),
+    wrongCostsCard: cfg.wrongCostsCard ?? false,
     round: 0,
     phase: 'clues',
     clues: {},
@@ -103,19 +143,13 @@ export const uniqueClue: GameModule<UniqueConfig, UniqueState, UniqueAction, Uni
         // one word only
         const word = action.text.split(/\s+/)[0]!;
         s.clues[actor] = word;
-        if (s.players.filter((p) => p.id !== guesser).every((p) => s.clues[p.id])) {
-          s.kept = uniqueClues(s.clues, s.words[s.round]!);
-          s.phase = 'guess';
-        }
+        if (allClues(s)) toGuess(s);
         return s;
       }
       case 'guess':
       case 'pass': {
         if (s.phase !== 'guess' || !(actor === guesser || s.local)) return state;
-        s.guess = action.type === 'guess' ? action.text : null;
-        s.correct = action.type === 'guess' ? sameAnswer(action.text, s.words[s.round]!) : false;
-        if (s.correct) s.score++;
-        s.phase = 'result';
+        settleGuess(s, action.type === 'guess' ? action.text : null);
         return s;
       }
       case 'accept':
@@ -126,6 +160,11 @@ export const uniqueClue: GameModule<UniqueConfig, UniqueState, UniqueAction, Uni
       case 'next':
         if (s.phase !== 'result' || !host) return state;
         s.history.push({ word: s.words[s.round]!, ok: !!s.correct });
+        if (s.wrongCostsCard && !s.correct && s.guess != null && s.round + 1 < s.words.length) {
+          // a wrong guess also loses the next card
+          s.history.push({ word: s.words[s.round + 1]!, ok: false });
+          s.words.splice(s.round + 1, 1);
+        }
         s.round++;
         s.clues = {};
         s.kept = [];
@@ -175,6 +214,20 @@ export const uniqueClue: GameModule<UniqueConfig, UniqueState, UniqueAction, Uni
       lines: s.history.map((h) => ({ k: h.ok ? 'unique.histOk' : 'unique.histNo', p: { w: h.word } })),
       scores: Object.fromEntries(s.players.map((p) => [p.id, s.score])),
     };
+  },
+  away(state, away) {
+    const s = clone(state);
+    s.away = [...away];
+    let moved = false;
+    if (s.phase === 'clues' && allClues(s)) {
+      toGuess(s);
+      moved = true;
+    }
+    if (s.phase === 'guess' && isAway(s, guesserOf(s))) {
+      settleGuess(s, null);
+      moved = true;
+    }
+    return moved || !sameIds(state.away, away) ? s : state;
   },
   pending: (s) => {
     const g = guesserOf(s);

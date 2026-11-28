@@ -115,6 +115,15 @@ export interface GameModule<Config = unknown, State = unknown, Action = unknown,
    * every secret, is gone). Default: the top-level `hostId` field is moved.
    */
   hostChanged?(state: State, newHostId: PlayerId, ctx: { now: number; leaving: boolean }): State | null;
+  /**
+   * Online only. `away` lists the players who left the room or have been disconnected for a while
+   * (never the host). Return the state with whatever the game is waiting on from them settled by a
+   * neutral default — abstain from a vote, sleep at night, check/fold, skip their turn — so the others
+   * aren't stuck, or `state` itself when nothing changes. The host calls this on every tick while
+   * someone is away (and once with `[]` when everyone is back), so it must be idempotent. Pure, like
+   * `reduce`.
+   */
+  away?(state: State, away: PlayerId[], ctx: Ctx): State;
   /** returns an i18n key when the config/player count is not playable */
   validate?(config: Config, playerCount: number): Msg | null;
   screens: {

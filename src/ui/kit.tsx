@@ -9,6 +9,8 @@ import {
   type ButtonHTMLAttributes,
   type HTMLAttributes,
   type InputHTMLAttributes,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { avatarColor, initials } from '@/core/identity/identity';
@@ -286,6 +288,51 @@ export const TextField = forwardRef<
   );
 });
 
+/** first repeat after this long a press, then faster and faster */
+const HOLD_DELAY_MS = 380;
+const HOLD_SLOW_MS = 110;
+const HOLD_FAST_MS = 45;
+
+/**
+ * Press-and-hold auto-repeat for +/− buttons: one step on press, then repeating (accelerating, and
+ * with bigger jumps on long holds) until released or the limit is reached. Keyboard clicks step once.
+ */
+export function useHoldRepeat(stepOnce: (repeat: number) => boolean) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fn = useRef(stepOnce);
+  fn.current = stepOnce;
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => stop, []);
+  const run = (n: number) => {
+    timer.current = setTimeout(
+      () => {
+        if (fn.current(n)) run(n + 1);
+        else stop();
+      },
+      n === 1 ? HOLD_DELAY_MS : n < 8 ? HOLD_SLOW_MS : HOLD_FAST_MS,
+    );
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
+      stop();
+      if (fn.current(0)) run(1);
+    },
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+    onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+    // pointer presses already stepped on pointerdown; keyboard clicks (Enter/Space) have detail 0
+    onClick: (e: ReactMouseEvent) => {
+      if (e.detail === 0) fn.current(0);
+    },
+    onBlur: stop,
+  };
+}
+
 export function Stepper({
   label,
   value,
@@ -294,6 +341,7 @@ export function Stepper({
   step = 1,
   onChange,
   format,
+  hint,
 }: {
   label: string;
   value: number;
@@ -302,30 +350,54 @@ export function Stepper({
   step?: number;
   onChange: (v: number) => void;
   format?: (v: number) => string;
+  hint?: string;
 }) {
   const num = useNum();
+  // the parent re-renders asynchronously: keep the latest value here so fast repeats don't skip
+  const current = useRef(value);
+  current.current = value;
+  const move = (dir: 1 | -1) => (repeat: number) => {
+    // long holds take bigger jumps (whole steps, so values stay on the step grid)
+    const mult = repeat > 30 ? 10 : repeat > 15 ? 5 : 1;
+    const next = Math.min(max, Math.max(min, current.current + dir * step * mult));
+    if (next === current.current) return false;
+    current.current = next;
+    onChange(next);
+    return next > min && next < max;
+  };
+  const dec = useHoldRepeat(move(-1));
+  const inc = useHoldRepeat(move(1));
   return (
-    <div className="bg-surface-2 flex items-center justify-between gap-3 rounded-2xl p-2 ps-4">
-      <span className="font-semibold">{label}</span>
-      <div className="flex items-center gap-1">
+    <div className="bg-surface-2 flex items-center justify-between gap-3 rounded-2xl p-1.5 ps-4">
+      <span className="flex min-w-0 flex-col">
+        <span className="leading-6 font-semibold">{label}</span>
+        {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
+      </span>
+      <div className="flex shrink-0 items-center gap-1">
         <Button
           variant="ghost"
           size="icon"
+          className="bg-surface touch-none rounded-xl text-2xl"
           aria-label={`${label} −`}
           disabled={value <= min}
-          onClick={() => onChange(Math.max(min, value - step))}
+          {...dec}
         >
           −
         </Button>
-        <output className="min-w-16 text-center text-lg font-black" aria-live="polite">
+        <output
+          className="min-w-14 text-center text-lg font-black tabular-nums"
+          aria-live="polite"
+          data-testid="stepper-value"
+        >
           {format ? format(value) : num(value)}
         </output>
         <Button
           variant="ghost"
           size="icon"
+          className="bg-surface touch-none rounded-xl text-2xl"
           aria-label={`${label} +`}
           disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + step))}
+          {...inc}
         >
           +
         </Button>
@@ -371,6 +443,54 @@ export function Toggle({
         />
       </span>
     </button>
+  );
+}
+
+/** multi-select chips; with `emptyMeansAll` (default) nothing selected = everything */
+export function ChipSelect({
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+  emptyMeansAll = true,
+}: {
+  label?: string;
+  hint?: string;
+  options: { value: string; label: string }[];
+  value: string[];
+  onChange: (v: string[]) => void;
+  emptyMeansAll?: boolean;
+}) {
+  if (options.length === 0) return null;
+  const on = (v: string) => value.includes(v) || (emptyMeansAll && value.length === 0);
+  const toggle = (v: string) => {
+    const current = emptyMeansAll && value.length === 0 ? options.map((o) => o.value) : value;
+    const next = current.includes(v) ? current.filter((x) => x !== v) : [...current, v];
+    if (next.length === 0 && emptyMeansAll) return;
+    onChange(emptyMeansAll && next.length === options.length ? [] : next);
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && <span className="text-muted text-sm font-bold">{label}</span>}
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on(o.value)}
+            onClick={() => toggle(o.value)}
+            className={cn(
+              'h-10 rounded-full border px-3.5 text-sm font-bold transition-colors duration-150',
+              on(o.value) ? 'border-accent bg-accent/15 text-text' : 'border-border text-muted',
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
+    </div>
   );
 }
 

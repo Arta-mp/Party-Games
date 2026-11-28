@@ -1,11 +1,23 @@
 import { useMemo, type ComponentType } from 'react';
-import { itemsOf } from '@/content/builtin';
+import { wordCategories } from '@/content/builtin';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { PackPicker } from '@/custom/PackPicker';
 import { useNum, useT } from '@/i18n';
 import { play } from '@/lib/fx';
 import { cn } from '@/ui/cn';
-import { Avatar, Badge, BigWord, Button, Card, Notice, Segmented, Stepper, Timer, Toggle } from '@/ui/kit';
+import {
+  Avatar,
+  Badge,
+  BigWord,
+  Button,
+  Card,
+  ChipSelect,
+  Notice,
+  Segmented,
+  Stepper,
+  Timer,
+  Toggle,
+} from '@/ui/kit';
 import type { WGAction, WGView } from './core';
 import { useTilt } from './tilt';
 
@@ -20,6 +32,9 @@ type Cfg = {
   skipPenalty: boolean;
   categories?: string[];
   difficulty?: number;
+  maxSkips?: number;
+  opponentsSee?: boolean;
+  buzzer?: boolean;
   packs: never;
 };
 
@@ -29,16 +44,7 @@ export function makeWGSetup(id: string): ComponentType<SetupProps<any>> {
     const t = useT();
     const num = useNum();
     const set = (p: Partial<Cfg>) => onChange({ ...config, ...p });
-    const cats = useMemo(
-      () => [
-        ...new Set(
-          itemsOf('words', config.packs)
-            .map((w) => w.category)
-            .filter(Boolean) as string[],
-        ),
-      ],
-      [config.packs],
-    );
+    const cats = useMemo(() => wordCategories(config.packs), [config.packs]);
     return (
       <div className="flex flex-col gap-3">
         <Stepper
@@ -121,11 +127,35 @@ export function makeWGSetup(id: string): ComponentType<SetupProps<any>> {
             <span className="text-muted text-xs">{t('wg.cfg.assignHint')}</span>
           </div>
         )}
+        <Stepper
+          label={t('wg.cfg.maxSkips')}
+          value={config.maxSkips ?? 0}
+          min={0}
+          max={20}
+          format={(v) => (v === 0 ? t('wg.cfg.unlimited') : num(v))}
+          onChange={(maxSkips) => set({ maxSkips })}
+        />
         <Toggle
           label={t('wg.cfg.skipPenalty')}
           checked={config.skipPenalty}
           onChange={(skipPenalty) => set({ skipPenalty })}
         />
+        {config.opponentsSee != null && (
+          <Toggle
+            label={t('wg.cfg.opponentsSee')}
+            hint={t('wg.cfg.opponentsSeeHint')}
+            checked={config.opponentsSee}
+            onChange={(opponentsSee) => set({ opponentsSee })}
+          />
+        )}
+        {config.buzzer != null && config.opponentsSee !== false && (
+          <Toggle
+            label={t('wg.cfg.buzzer')}
+            hint={t('wg.cfg.buzzerHint')}
+            checked={config.buzzer}
+            onChange={(buzzer) => set({ buzzer })}
+          />
+        )}
         {config.difficulty != null && (
           <Segmented
             label={t('wg.cfg.difficulty')}
@@ -135,29 +165,13 @@ export function makeWGSetup(id: string): ComponentType<SetupProps<any>> {
           />
         )}
         {config.categories && (
-          <div className="flex flex-wrap gap-2">
-            {cats.map((c) => {
-              const on = config.categories!.includes(c);
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    set({
-                      categories: on ? config.categories!.filter((x) => x !== c) : [...config.categories!, c],
-                    })
-                  }
-                  className={cn(
-                    'h-10 rounded-full border px-3 text-sm font-bold',
-                    on ? 'border-accent bg-accent/20' : 'border-border text-muted',
-                  )}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
+          <ChipSelect
+            label={t('hw.cfg.categories')}
+            hint={t('hw.cfg.categoriesHint')}
+            options={cats}
+            value={config.categories}
+            onChange={(categories) => set({ categories })}
+          />
         )}
         <PackPicker
           kind={id === 'word.forbidden' ? 'cards' : 'words'}
@@ -289,8 +303,15 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
         )}
         {canControl && (
           <div className="grid grid-cols-2 gap-2">
-            <Button size="xl" variant="secondary" onClick={skip} data-testid="wg-skip">
+            <Button
+              size="xl"
+              variant="secondary"
+              onClick={skip}
+              disabled={view.skipsLeft === 0}
+              data-testid="wg-skip"
+            >
               ⏭ {t('wg.skip')}
+              {view.skipsLeft != null && <span className="text-muted text-sm">({num(view.skipsLeft)})</span>}
             </Button>
             <Button size="xl" variant="success" onClick={correct} data-testid="wg-correct">
               ✅ {t('wg.correct')}

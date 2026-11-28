@@ -3,6 +3,7 @@ import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
 import { sameAnswer } from '@/lib/normalize';
+import { isAway, present, sameIds } from '../away';
 import { META } from '../meta';
 import { DrawingPlay, DrawingSetup } from './drawing-ui';
 
@@ -52,6 +53,8 @@ export const drawConfig = z.object({
   /** hints for guessers: none, the letter count, or letters revealed at 50% and 75% of the time */
   hints: z.enum(['none', 'length', 'letters']).default('length'),
   rounds: z.number().int().min(1).max(4).default(1),
+  /** the drawer picks one of this many words (1 = the app picks) */
+  wordChoices: z.number().int().min(1).max(3).default(1),
   packs: packSelection.default({ builtin: ['draw-fa'], custom: [] }),
 });
 export type DrawConfig = z.infer<typeof drawConfig>;
@@ -76,6 +79,8 @@ export type Stroke = z.infer<typeof strokeSchema>;
 
 export const drawAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start') }),
+  /** the drawer picks the word to draw (wordChoices > 1) */
+  z.object({ type: z.literal('choose'), index: z.number().int().min(0).max(2) }),
   z.object({ type: z.literal('stroke'), s: strokeSchema }),
   z.object({ type: z.literal('undo') }),
   z.object({ type: z.literal('clear') }),
@@ -92,8 +97,11 @@ export interface DrawState {
   cfg: DrawConfig;
   order: PlayerId[];
   turn: number;
+  /** the word of each turn (with word choices: the first option until the drawer picks) */
   words: string[];
-  phase: 'ready' | 'draw' | 'reveal' | 'over';
+  /** word options per turn when the drawer chooses (undefined/null = no choice) */
+  options?: string[][] | null;
+  phase: 'ready' | 'choose' | 'draw' | 'reveal' | 'over';
   endsAt: number | null;
   strokes: Stroke[];
   guesses: { p: PlayerId; text: string; ok: boolean }[];
@@ -102,6 +110,8 @@ export interface DrawState {
   /** pending letter-reveal times (host clock) and the revealed letter positions */
   hintTimes: number[];
   revealed: number[];
+  /** online players who left or dropped: their drawing turns are skipped, nobody waits for their guess */
+  away?: PlayerId[];
 }
 
 export interface DrawView {
@@ -110,6 +120,8 @@ export interface DrawView {
   drawer: PlayerId;
   canvas: boolean;
   word: string | null;
+  /** only for the drawer, while choosing */
+  options: string[] | null;
   /** masked word for guessers, e.g. «_ _ ب _»; null when hints are off */
   hint: string | null;
   endsAt: number | null;
@@ -143,10 +155,57 @@ function solve(s: DrawState, p: PlayerId) {
   s.solved.push(p);
   s.scores[p] = (s.scores[p] ?? 0) + pts;
   if (s.solved.length <= 3) s.scores[drawerOf(s)] = (s.scores[drawerOf(s)] ?? 0) + 1;
-  if (s.solved.length >= s.players.length - 1) {
+  if (allSolved(s)) {
     s.phase = 'reveal';
     s.endsAt = null;
   }
+}
+
+/** every guesser who is still here found the word */
+const allSolved = (s: DrawState) =>
+  s.solved.length > 0 &&
+  present(
+    s,
+    s.players.map((p) => p.id),
+  )
+    .filter((p) => p !== drawerOf(s))
+    .every((p) => s.solved.includes(p));
+
+function nextTurn(s: DrawState) {
+  s.turn++;
+  s.phase = s.turn >= s.order.length ? 'over' : 'ready';
+}
+
+function startDrawing(s: DrawState, now: number) {
+  s.phase = 'draw';
+  s.endsAt = now + s.cfg.turnSeconds * 1000;
+  s.strokes = [];
+  s.guesses = [];
+  s.solved = [];
+  s.revealed = [];
+  s.hintTimes =
+    s.cfg.hints === 'letters' ? [0.5, 0.75].map((f) => now + Math.round(s.cfg.turnSeconds * 1000 * f)) : [];
+}
+
+function awayDraw(state: DrawState, away: PlayerId[]): DrawState {
+  const s = clone(state);
+  s.away = [...away];
+  let moved = false;
+  if (s.phase === 'draw' && (isAway(s, drawerOf(s)) || allSolved(s))) {
+    s.phase = 'reveal';
+    s.endsAt = null;
+    s.hintTimes = [];
+    moved = true;
+  }
+  if ((s.phase === 'reveal' || s.phase === 'choose') && isAway(s, drawerOf(s))) {
+    nextTurn(s);
+    moved = true;
+  }
+  for (let i = 0; s.phase === 'ready' && isAway(s, drawerOf(s)) && i < s.order.length; i++) {
+    nextTurn(s);
+    moved = true;
+  }
+  return moved || !sameIds(state.away, away) ? s : state;
 }
 
 export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = {
@@ -158,10 +217,12 @@ export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = 
   defaultConfig: drawConfig.parse({}),
   setup(players, cfg, rng, opts) {
     const order = Array.from({ length: cfg.rounds }, () => rng.shuffle(players.map((p) => p.id))).flat();
-    const words = rng.sample(
-      itemsOf('words', cfg.packs).map((w) => w.word),
-      order.length,
-    );
+    // a small custom pack may have fewer words than needed: deal it again (reshuffled) when it runs out
+    const k = cfg.wordChoices ?? 1;
+    const pool = [...new Set(itemsOf('words', cfg.packs).map((w) => w.word))];
+    const deck: string[] = [];
+    while (deck.length < order.length * k && pool.length) deck.push(...rng.shuffle(pool));
+    const options = order.map((_, i) => deck.slice(i * k, i * k + k));
     return {
       local: opts.local,
       hostId: opts.hostId,
@@ -169,7 +230,8 @@ export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = 
       cfg,
       order,
       turn: 0,
-      words,
+      words: options.map((o) => o[0]!),
+      options: k > 1 ? options : null,
       phase: 'ready',
       endsAt: null,
       strokes: [],
@@ -187,17 +249,20 @@ export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = 
     switch (action.type) {
       case 'start':
         if (s.phase !== 'ready' || !drawerOrHost) return state;
-        s.phase = 'draw';
-        s.endsAt = ctx.now + s.cfg.turnSeconds * 1000;
-        s.strokes = [];
-        s.guesses = [];
-        s.solved = [];
-        s.revealed = [];
-        s.hintTimes =
-          s.cfg.hints === 'letters'
-            ? [0.5, 0.75].map((f) => ctx.now + Math.round(s.cfg.turnSeconds * 1000 * f))
-            : [];
+        if (s.options?.[s.turn] && s.options[s.turn]!.length > 1) {
+          s.phase = 'choose';
+          return s;
+        }
+        startDrawing(s, ctx.now);
         return s;
+      case 'choose': {
+        if (s.phase !== 'choose' || !(actor === drawer || s.local)) return state;
+        const w = s.options?.[s.turn]?.[action.index];
+        if (!w) return state;
+        s.words[s.turn] = w;
+        startDrawing(s, ctx.now);
+        return s;
+      }
       case 'stroke':
         if (s.phase !== 'draw' || !(actor === drawer || s.local) || s.strokes.length >= MAX_STROKES)
           return state;
@@ -244,8 +309,7 @@ export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = 
       }
       case 'next':
         if (s.phase !== 'reveal' || !drawerOrHost) return state;
-        s.turn++;
-        s.phase = s.turn >= s.order.length ? 'over' : 'ready';
+        nextTurn(s);
         return s;
       default:
         return state;
@@ -260,8 +324,10 @@ export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = 
       players: s.players,
       drawer,
       canvas: s.cfg.canvas,
-      word: reveal || (viewer === drawer && s.phase !== 'ready') ? word : null,
-      hint: maskWord(word, s.cfg.hints, s.revealed),
+      word: reveal || (viewer === drawer && s.phase === 'draw') ? word : null,
+      options: s.phase === 'choose' && viewer === drawer ? (s.options?.[s.turn] ?? null) : null,
+      // only while drawing: before that the mask would give away the length of the next word
+      hint: s.phase === 'draw' ? maskWord(word, s.cfg.hints, s.revealed) : null,
       endsAt: s.endsAt,
       turnSeconds: s.cfg.turnSeconds,
       turn: s.turn,
@@ -290,7 +356,8 @@ export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = 
       highlights: winners.map((w) => ({ key: 'mvp', playerId: w })),
     };
   },
-  pending: (s) => (s.phase === 'draw' && s.local ? [drawerOf(s)] : []),
+  away: awayDraw,
+  pending: (s) => ((s.phase === 'draw' || s.phase === 'choose') && s.local ? [drawerOf(s)] : []),
   deadline: (s) => (s.phase === 'draw' ? Math.min(s.endsAt ?? Infinity, ...s.hintTimes) : null),
   validate: (_c, n) => (n < 3 ? { k: 'err.minPlayers', p: { n: 3 } } : null),
   screens: { Setup: DrawingSetup, Play: DrawingPlay },

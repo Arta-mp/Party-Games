@@ -22,3 +22,9 @@ export function itemsOf<K extends PackKind>(kind: K, sel: PackSelection | undefi
   if (items.length > 0) return items;
   return builtin.flatMap((p) => p.items as ItemOf<K>[]);
 }
+
+/** distinct word categories of the selected word packs, for "draw only from…" filters */
+export function wordCategories(sel: PackSelection | undefined): { value: string; label: string }[] {
+  const cats = new Set(itemsOf('words', sel).flatMap((w) => (w.category ? [w.category] : [])));
+  return [...cats].map((c) => ({ value: c, label: c }));
+}

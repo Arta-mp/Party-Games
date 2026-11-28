@@ -3,7 +3,7 @@ import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { PackPicker } from '@/custom/PackPicker';
 import { useNum, useT } from '@/i18n';
 import { cn } from '@/ui/cn';
-import { Badge, Button, Card, Notice, Stepper, TextField } from '@/ui/kit';
+import { Badge, Button, Card, Notice, Stepper, TextField, Toggle } from '@/ui/kit';
 import type { LiarAction, LiarConfig, LiarView } from './liar';
 import { TotalsTable } from './shared-ui';
 
@@ -17,6 +17,26 @@ export function LiarSetup({ config, onChange }: SetupProps<LiarConfig>) {
         min={1}
         max={15}
         onChange={(rounds) => onChange({ ...config, rounds })}
+      />
+      <Stepper
+        label={t('liar.cfg.truthPoints')}
+        value={config.truthPoints ?? 2}
+        min={0}
+        max={10}
+        onChange={(truthPoints) => onChange({ ...config, truthPoints })}
+      />
+      <Stepper
+        label={t('liar.cfg.foolPoints')}
+        value={config.foolPoints ?? 1}
+        min={0}
+        max={10}
+        onChange={(foolPoints) => onChange({ ...config, foolPoints })}
+      />
+      <Toggle
+        label={t('liar.cfg.funny')}
+        hint={t('liar.cfg.funnyHint')}
+        checked={config.funnyVote ?? true}
+        onChange={(funnyVote) => onChange({ ...config, funnyVote })}
       />
       <PackPicker kind="trivia" value={config.packs} onChange={(packs) => onChange({ ...config, packs })} />
     </div>
@@ -120,6 +140,7 @@ export function LiarPlay({ view, dispatch, me, isHost }: PlayProps<LiarView, Lia
           </span>
           {view.funnyWinners?.includes(i) && <b className="text-sm">😂 {t('liar.funniest')}</b>}
           {view.phase === 'reveal' &&
+            view.funnyVote !== false &&
             !o.truth &&
             !view.funnyWinners &&
             view.myFunny == null &&

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
+import { isAway, present, sameIds } from '../away';
 import { META } from '../meta';
 import { InsiderPlay, InsiderSetup } from './insider-ui';
 
@@ -13,6 +14,10 @@ export const insiderConfig = z.object({
   searchSeconds: z.number().int().min(60).max(900).default(300),
   discussSeconds: z.number().int().min(30).max(600).default(120),
   packs: packSelection.default({ builtin: [], custom: [] }),
+  /** word categories to draw from; empty = all */
+  categories: z.array(z.string()).default([]),
+  /** the host is always the guide (instead of a random player) */
+  hostIsGuide: z.boolean().default(false),
 });
 export type InsiderConfig = z.infer<typeof insiderConfig>;
 
@@ -40,6 +45,30 @@ export interface InsiderState {
   votes: Record<PlayerId, PlayerId>;
   outcome: 'notFound' | 'caught' | 'escaped' | null;
   tally: Record<PlayerId, number> | null;
+  away?: PlayerId[];
+}
+
+const allAcked = (s: InsiderState) => s.players.every((p) => s.acked.includes(p.id) || isAway(s, p.id));
+const allVoted = (s: InsiderState) =>
+  Object.keys(s.votes).length > 0 &&
+  present(
+    s,
+    s.players.map((p) => p.id),
+  ).every((id) => s.votes[id]);
+
+function startSearch(s: InsiderState, now: number) {
+  s.phase = 'search';
+  s.endsAt = now + s.cfg.searchSeconds * 1000;
+}
+
+function tallyVotes(s: InsiderState) {
+  const t: Record<PlayerId, number> = {};
+  for (const v of Object.values(s.votes)) t[v] = (t[v] ?? 0) + 1;
+  const max = Math.max(...Object.values(t));
+  const top = Object.keys(t).filter((k) => t[k] === max);
+  s.tally = t;
+  s.outcome = top.length === 1 && top[0] === s.insider ? 'caught' : 'escaped';
+  s.phase = 'over';
 }
 
 export interface InsiderView {
@@ -73,14 +102,20 @@ export const insider: GameModule<InsiderConfig, InsiderState, InsiderAction, Ins
   actionSchema: insiderAction,
   defaultConfig: insiderConfig.parse({}),
   setup(players, cfg, rng, opts) {
-    const [guide, ins] = rng.sample(players, 2);
+    const host = players.find((p) => p.id === opts.hostId);
+    const guide = cfg.hostIsGuide && host ? host : rng.pick(players);
+    const ins = rng.pick(players.filter((p) => p.id !== guide.id));
+    const all = itemsOf('words', cfg.packs);
+    const inCats = (cfg.categories ?? []).length
+      ? all.filter((w) => w.category && cfg.categories.includes(w.category))
+      : all;
     return {
       local: opts.local,
       hostId: opts.hostId,
       players,
-      guide: guide!.id,
-      insider: ins!.id,
-      word: rng.pick(itemsOf('words', cfg.packs)).word,
+      guide: guide.id,
+      insider: ins.id,
+      word: rng.pick(inCats.length ? inCats : all).word,
       phase: 'reveal',
       acked: [],
       endsAt: null,
@@ -97,10 +132,7 @@ export const insider: GameModule<InsiderConfig, InsiderState, InsiderAction, Ins
       case 'ack':
         if (s.phase !== 'reveal' || s.acked.includes(actor)) return state;
         s.acked.push(actor);
-        if (s.acked.length === s.players.length) {
-          s.phase = 'search';
-          s.endsAt = ctx.now + s.cfg.searchSeconds * 1000;
-        }
+        if (allAcked(s)) startSearch(s, ctx.now);
         return s;
       case '$timeout':
         if (s.phase === 'search') {
@@ -132,15 +164,7 @@ export const insider: GameModule<InsiderConfig, InsiderState, InsiderAction, Ins
         if (s.phase !== 'vote' || action.target === actor || action.target === s.guide) return state;
         if (!s.players.some((p) => p.id === action.target)) return state;
         s.votes[actor] = action.target;
-        if (s.players.every((p) => s.votes[p.id])) {
-          const t: Record<PlayerId, number> = {};
-          for (const v of Object.values(s.votes)) t[v] = (t[v] ?? 0) + 1;
-          const max = Math.max(...Object.values(t));
-          const top = Object.keys(t).filter((k) => t[k] === max);
-          s.tally = t;
-          s.outcome = top.length === 1 && top[0] === s.insider ? 'caught' : 'escaped';
-          s.phase = 'over';
-        }
+        if (allVoted(s)) tallyVotes(s);
         return s;
       }
     }
@@ -187,6 +211,19 @@ export const insider: GameModule<InsiderConfig, InsiderState, InsiderAction, Ins
       ],
       highlights: s.outcome === 'escaped' ? [{ key: 'spy-win', playerId: s.insider }] : [],
     };
+  },
+  away(state, away, ctx) {
+    const s = clone(state);
+    s.away = [...away];
+    let moved = false;
+    if (s.phase === 'reveal' && allAcked(s)) {
+      startSearch(s, ctx.now);
+      moved = true;
+    } else if (s.phase === 'vote' && allVoted(s)) {
+      tallyVotes(s);
+      moved = true;
+    }
+    return moved || !sameIds(state.away, away) ? s : state;
   },
   pending(s) {
     if (s.phase === 'reveal') return s.players.map((p) => p.id).filter((id) => !s.acked.includes(id));

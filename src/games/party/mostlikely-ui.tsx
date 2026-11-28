@@ -28,6 +28,12 @@ export function MostLikelySetup({ config, onChange }: SetupProps<MLConfig>) {
         checked={config.allowSelf}
         onChange={(allowSelf) => onChange({ ...config, allowSelf })}
       />
+      <Toggle
+        label={t('ml.cfg.scoring')}
+        hint={t('ml.cfg.scoringHint')}
+        checked={config.scoring ?? true}
+        onChange={(scoring) => onChange({ ...config, scoring })}
+      />
       <PackPicker
         kind="questions"
         value={config.packs}
@@ -83,6 +89,11 @@ export function MostLikelyPlay({ view, dispatch, me, isHost }: PlayProps<MLView,
             )}
           </>
         )}
+        {isHost && (
+          <Button variant="ghost" onClick={() => dispatch({ type: 'skipQ' })} data-testid="skip-question">
+            {t('ml.skipQ')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -99,7 +110,7 @@ export function MostLikelyPlay({ view, dispatch, me, isHost }: PlayProps<MLView,
           ))}
         </Card>
       )}
-      <TotalsTable players={view.players} totals={view.points} />
+      {view.scoring !== false && <TotalsTable players={view.players} totals={view.points} />}
       {isHost && (
         <Button size="lg" onClick={() => dispatch({ type: 'next' })} data-testid="next-question">
           {view.index + 1 >= view.total ? t('ml.finish') : t('ml.next')}

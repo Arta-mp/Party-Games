@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
 import { META } from '../meta';
 import { DuetPlay, DuetSetup } from './duet-ui';
+import { boardWords } from './words';
 
 /**
  * «رمزواژه‌ی دونفره» (co-op): each player has their own half of the key: 9 agents (G) and 3 assassins (A).
@@ -27,8 +27,12 @@ export const DUET_TURNS = { easy: 11, normal: 9, hard: 7 } as const;
 export const duetConfig = z.object({
   /** easy = 11 turns, normal = 9, hard = 7 */
   difficulty: z.enum(['easy', 'normal', 'hard']).default('normal'),
+  /** exact number of turns instead of the difficulty preset */
+  turns: z.number().int().min(3).max(20).nullable().default(null),
   packs: packSelection.default({ builtin: ['codewords-fa'], custom: [] }),
 });
+
+export const duetTurns = (c: Pick<DuetConfig, 'difficulty' | 'turns'>) => c.turns ?? DUET_TURNS[c.difficulty];
 export type DuetConfig = z.infer<typeof duetConfig>;
 
 export const duetAction = z.discriminatedUnion('type', [
@@ -104,14 +108,14 @@ export const duet: GameModule<DuetConfig, DuetState, DuetAction, DuetView> = {
       local: opts.local,
       players: [players[0]!.id, players[1]!.id],
       all: players,
-      words: rng.sample([...new Set(itemsOf('words', cfg.packs).map((w) => w.word))], 25),
+      words: boardWords(cfg.packs, rng),
       keys: [cells.map((c) => c[0]), cells.map((c) => c[1])],
       found: Array(25).fill(false),
       neutral: [Array(25).fill(false), Array(25).fill(false)],
       giver: 0,
       phase: 'clue',
       clue: null,
-      turnsLeft: DUET_TURNS[cfg.difficulty],
+      turnsLeft: duetTurns(cfg),
       outcome: null,
     };
   },
@@ -184,6 +188,15 @@ export const duet: GameModule<DuetConfig, DuetState, DuetAction, DuetView> = {
   },
   pending: (s) =>
     s.phase === 'clue' ? [s.players[s.giver]] : s.phase === 'guess' ? [s.players[s.giver === 0 ? 1 : 0]] : [],
+  /** online: the partner who is away loses their turn (the clock keeps running, so the game still ends) */
+  away(state, away) {
+    if (state.phase === 'over') return state;
+    const waitingOn = state.phase === 'clue' ? state.players[state.giver] : state.players[1 - state.giver]!;
+    if (!away.includes(waitingOn)) return state;
+    const s = clone(state);
+    nextTurn(s);
+    return s;
+  },
   validate: (_c, n) => (n !== 2 ? { k: 'duet.err.two' } : null),
   screens: { Setup: DuetSetup, Play: DuetPlay },
 };

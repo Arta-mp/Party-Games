@@ -11,6 +11,7 @@ import {
   type SystemAction,
 } from '@/core/engine/types';
 import { abilityRoleSchema, DEFAULT_PRIORITY, type AbilityRole, type NightAbility } from '@/custom/schemas';
+import { isAway, present, sameIds } from '../away';
 import { checkComposition, defaultComposition, type Composition } from './roles';
 
 /**
@@ -35,6 +36,12 @@ export const mafiaConfig = z.object({
   voteMode: z.enum(['secret', 'host']).default('secret'),
   /** host-overridable action priorities by role id (§7.3) */
   priorities: z.record(z.string(), z.number().int().min(0).max(100)).default({}),
+  /** night time limit, 0 = none: when it runs out, whoever hasn't chosen sleeps */
+  nightSeconds: z.number().int().min(0).max(600).default(0),
+  /** secret vote time limit, 0 = none: when it runs out, the votes cast so far decide */
+  voteSeconds: z.number().int().min(0).max(300).default(0),
+  /** Iranian «شب معارفه»: the first night nobody acts (teams just get to know each other) */
+  introNight: z.boolean().default(false),
 });
 export type MafiaConfig = z.infer<typeof mafiaConfig>;
 
@@ -104,6 +111,8 @@ export interface MafiaState {
   afterRevenge: 'night' | 'dawn' | 'day' | null;
   winner: { team: 'citizens' | 'mafia' | 'neutral'; solo: PlayerId | null; reason: string } | null;
   log: Msg[];
+  /** online players who left or dropped: they sleep through the night and don't vote */
+  away?: PlayerId[];
 }
 
 const SKIP = '$skip';
@@ -146,10 +155,13 @@ export function availableAbilities(
  * (werewolves) decide together by plurality.
  */
 export function teamLeader(s: MafiaState, team: string, action: string): PlayerId | null {
-  const holders = s.alive.filter((p) => {
+  const all = s.alive.filter((p) => {
     const r = roleOf(s, p);
     return r.team === team && r.night.some((a) => a.shared && a.action === action);
   });
+  // an away leader can't decide: the next-ranked teammate who is still here does
+  const here = present(s, all);
+  const holders = here.length ? here : all;
   const ranked = holders.filter((p) => roleOf(s, p).rank > 0);
   if (!ranked.length) return null;
   return [...ranked].sort((a, b) => roleOf(s, b).rank - roleOf(s, a).rank || a.localeCompare(b))[0]!;
@@ -266,12 +278,20 @@ export function validateMafia(kind: MafiaKind, cfg: MafiaConfig, n: number): Msg
 
 // ------------------------------------------------------------------ night resolution
 
-function startNight(s: MafiaState) {
+function startNight(s: MafiaState, now: number) {
   s.night++;
   s.phase = 'night';
   s.choices = {};
-  s.endsAt = null;
+  s.endsAt = s.cfg.nightSeconds ? now + s.cfg.nightSeconds * 1000 : null;
   s.silenced = [];
+}
+
+/** opens the lynch vote (first round or final), with its clock if the host set one */
+function openVote(s: MafiaState, phase: 'vote' | 'final', now: number) {
+  s.phase = phase;
+  s.votes = {};
+  const sec = s.cfg.voteMode === 'secret' ? (s.cfg.voteSeconds ?? 0) : 0;
+  s.endsAt = sec ? now + sec * 1000 : null;
 }
 
 interface Act {
@@ -548,16 +568,17 @@ function lynch(
     }
     if (onDeaths(s, [target], 'night')) return s;
   }
-  startNight(s);
-  void now;
+  startNight(s, now);
   return s;
 }
 
 function tallyVotes(s: MafiaState, now: number): MafiaState {
   const t = weightedTally(s);
+  s.endsAt = null;
   if (s.phase === 'vote' && s.cfg.defense && s.kind !== 'onenight') {
     // first round: anyone with at least half of the living players' votes goes on trial
-    const need = Math.ceil(s.alive.length / 2);
+    // (players who are away can't vote, so they don't count)
+    const need = Math.ceil(Math.max(1, present(s, s.alive).length) / 2);
     const accused = Object.keys(t).filter((k) => k !== SKIP && t[k]! >= need);
     s.firstTally = t;
     s.votes = {};
@@ -576,6 +597,62 @@ function tallyVotes(s: MafiaState, now: number): MafiaState {
   return lynch(s, target, t, now);
 }
 
+// ------------------------------------------------------------------ completion checks (away players excluded)
+
+const allAcked = (s: MafiaState) => Object.keys(s.assign).every((p) => s.acked.includes(p) || isAway(s, p));
+const allChose = (s: MafiaState) => present(s, s.alive).every((p) => s.choices[p]);
+const allVoted = (s: MafiaState) =>
+  Object.keys(s.votes).length > 0 && present(s, s.alive).every((p) => s.votes[p]);
+
+function afterReveal(s: MafiaState, now: number) {
+  if (s.kind === 'moderated') {
+    s.phase = 'moderating';
+    return;
+  }
+  if (s.cfg.introNight && s.kind !== 'onenight') {
+    // intro night: nobody acts, the town wakes up to a quiet dawn
+    s.night = 1;
+    s.phase = 'dawn';
+    s.endsAt = null;
+    s.dawn = { killed: [], saved: 0, revealed: [], silenced: [], revived: [] };
+    s.log.push({ k: 'mafia.log.intro' });
+    return;
+  }
+  startNight(s, now);
+}
+
+function endNight(s: MafiaState) {
+  const dead = resolveNight(s);
+  s.phase = 'dawn';
+  s.endsAt = null;
+  const w = s.kind === 'onenight' ? null : checkWin(s);
+  if (w) finish(s, w);
+  else if (s.kind !== 'onenight') onDeaths(s, dead, 'dawn'); // a dead hunter shoots first
+}
+
+function afterRevengeShot(s: MafiaState, now: number) {
+  s.revengeBy = null;
+  const w = checkWin(s);
+  if (w) return finish(s, w);
+  if (s.afterRevenge === 'dawn') s.phase = 'dawn';
+  else if (s.afterRevenge === 'day') s.phase = 'day';
+  else startNight(s, now);
+}
+
+/** online: away players sleep through the night, don't vote, and an away hunter doesn't shoot */
+export function awayMafia(state: MafiaState, away: PlayerId[], ctx: Ctx): MafiaState {
+  const s = clone(state);
+  s.away = [...away];
+  let moved = true;
+  if (s.phase === 'reveal' && allAcked(s)) afterReveal(s, ctx.now);
+  else if (s.phase === 'night' && allChose(s)) endNight(s);
+  else if ((s.phase === 'vote' || s.phase === 'final') && s.cfg.voteMode === 'secret' && allVoted(s))
+    tallyVotes(s, ctx.now);
+  else if (s.phase === 'revenge' && s.revengeBy && isAway(s, s.revengeBy)) afterRevengeShot(s, ctx.now);
+  else moved = false;
+  return moved || !sameIds(state.away, away) ? s : state;
+}
+
 // ------------------------------------------------------------------ reducer
 
 export function reduceMafia(
@@ -590,10 +667,7 @@ export function reduceMafia(
     case 'ack': {
       if (s.phase !== 'reveal' || s.acked.includes(actor) || !s.assign[actor]) return state;
       s.acked.push(actor);
-      if (s.acked.length === Object.keys(s.assign).length) {
-        if (s.kind === 'moderated') s.phase = 'moderating';
-        else startNight(s);
-      }
+      if (allAcked(s)) afterReveal(s, now);
       return s;
     }
     case 'night': {
@@ -610,15 +684,7 @@ export function reduceMafia(
         target: action.ability >= 0 ? action.target : null,
         ...(action.ability >= 0 && action.targets?.length ? { targets: action.targets } : {}),
       };
-      if (s.alive.every((p) => s.choices[p])) {
-        const dead = resolveNight(s);
-        s.phase = 'dawn';
-        const w = s.kind === 'onenight' ? null : checkWin(s);
-        if (w) finish(s, w);
-        else if (s.kind !== 'onenight' && onDeaths(s, dead, 'dawn')) {
-          /* hunter shoots first */
-        }
-      }
+      if (allChose(s)) endNight(s);
       return s;
     }
     case 'continue': {
@@ -627,22 +693,34 @@ export function reduceMafia(
       return s;
     }
     case '$timeout': {
+      if (!s.endsAt || now < s.endsAt) return state;
       if (s.phase === 'defense') {
-        s.phase = 'final';
-        s.endsAt = null;
-        s.votes = {};
+        openVote(s, 'final', now);
         return s;
       }
-      if (s.phase !== 'day') return state;
-      s.phase = 'vote';
-      s.endsAt = null;
-      return s;
+      if (s.phase === 'day') {
+        openVote(s, 'vote', now);
+        return s;
+      }
+      if (s.phase === 'night') {
+        // night clock ran out: whoever hasn't chosen sleeps
+        endNight(s);
+        return s;
+      }
+      if (s.phase === 'vote' || s.phase === 'final') {
+        // vote clock ran out: the votes cast so far decide (none → nobody is lynched)
+        s.endsAt = null;
+        if (Object.keys(s.votes).length === 0) {
+          s.defendants = [];
+          return lynch(s, null, {}, now);
+        }
+        return tallyVotes(s, now);
+      }
+      return state;
     }
     case 'startFinal': {
       if (s.phase !== 'defense' || !hostOk(s, actor)) return state;
-      s.phase = 'final';
-      s.endsAt = null;
-      s.votes = {};
+      openVote(s, 'final', now);
       return s;
     }
     case 'shoot': {
@@ -675,8 +753,7 @@ export function reduceMafia(
     }
     case 'startVote': {
       if (s.phase !== 'day' || !hostOk(s, actor)) return state;
-      s.phase = 'vote';
-      s.endsAt = null;
+      openVote(s, 'vote', now);
       return s;
     }
     case 'vote': {
@@ -687,7 +764,7 @@ export function reduceMafia(
       if (s.phase === 'final' && action.target !== SKIP && !s.defendants.includes(action.target))
         return state;
       s.votes[actor] = action.target;
-      if (s.alive.every((p) => s.votes[p])) return tallyVotes(s, now);
+      if (allVoted(s)) return tallyVotes(s, now);
       return s;
     }
     case 'hostLynch': {
@@ -710,15 +787,7 @@ export function reduceMafia(
             ],
           }
         : s.dawn;
-      s.revengeBy = null;
-      const w = checkWin(s);
-      if (w) {
-        finish(s, w);
-        return s;
-      }
-      if (s.afterRevenge === 'dawn') s.phase = 'dawn';
-      else if (s.afterRevenge === 'day') s.phase = 'day';
-      else startNight(s);
+      afterRevengeShot(s, now);
       return s;
     }
     case 'modToggle': {
@@ -749,6 +818,8 @@ export interface MafiaView {
   moderator: PlayerId | null;
   acked: PlayerId[];
   endsAt: number | null;
+  /** full length of the running clock (seconds), for the timer ring */
+  timerTotal: number;
   voteMode: 'secret' | 'host';
   voted: PlayerId[];
   myVote: PlayerId | null;
@@ -809,6 +880,14 @@ export function viewMafia(s: MafiaState, viewer: PlayerId | 'public'): MafiaView
     moderator: s.moderator,
     acked: s.acked,
     endsAt: s.endsAt,
+    timerTotal:
+      s.phase === 'day'
+        ? s.cfg.daySeconds
+        : s.phase === 'defense'
+          ? s.cfg.defenseSeconds * Math.max(1, s.defendants.length)
+          : s.phase === 'night'
+            ? (s.cfg.nightSeconds ?? 0)
+            : (s.cfg.voteSeconds ?? 0),
     voteMode: s.cfg.voteMode,
     voted: Object.keys(s.votes),
     myVote: viewer === 'public' ? null : (s.votes[viewer] ?? null),

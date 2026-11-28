@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { wordCategories } from '@/content/builtin';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { PackPicker } from '@/custom/PackPicker';
 import { useT } from '@/i18n';
 import { play } from '@/lib/fx';
 import { cn } from '@/ui/cn';
-import { Badge, BigWord, Button, Card, Notice, Stepper, TextField } from '@/ui/kit';
+import { Badge, BigWord, Button, Card, ChipSelect, Notice, Stepper, TextField, Toggle } from '@/ui/kit';
 import type { UniqueAction, UniqueConfig, UniqueView } from './unique';
 
 export function UniqueSetup({ config, onChange }: SetupProps<UniqueConfig>) {
   const t = useT();
+  const categories = useMemo(() => wordCategories(config.packs), [config.packs]);
   return (
     <div className="flex flex-col gap-3">
       <Stepper
@@ -18,7 +20,20 @@ export function UniqueSetup({ config, onChange }: SetupProps<UniqueConfig>) {
         max={20}
         onChange={(rounds) => onChange({ ...config, rounds })}
       />
+      <Toggle
+        label={t('unique.cfg.wrongCostsCard')}
+        hint={t('unique.cfg.wrongCostsCardHint')}
+        checked={config.wrongCostsCard ?? false}
+        onChange={(wrongCostsCard) => onChange({ ...config, wrongCostsCard })}
+      />
       <PackPicker kind="words" value={config.packs} onChange={(packs) => onChange({ ...config, packs })} />
+      <ChipSelect
+        label={t('hw.cfg.categories')}
+        hint={t('hw.cfg.categoriesHint')}
+        options={categories}
+        value={config.categories ?? []}
+        onChange={(cats) => onChange({ ...config, categories: cats })}
+      />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { PackPicker } from '@/custom/PackPicker';
 import { useNum, useT } from '@/i18n';
 import { Badge, Button, Card, Notice, Segmented, Stepper, TextField } from '@/ui/kit';
 import { WordGrid, type CellColor } from './board-ui';
-import { DUET_TURNS, type DuetAction, type DuetConfig, type DuetView } from './duet';
+import { DUET_TURNS, duetTurns, type DuetAction, type DuetConfig, type DuetView } from './duet';
 
 export function DuetSetup({ config, onChange }: SetupProps<DuetConfig>) {
   const t = useT();
@@ -12,12 +12,20 @@ export function DuetSetup({ config, onChange }: SetupProps<DuetConfig>) {
     <div className="flex flex-col gap-3">
       <Segmented
         label={t('duet.cfg.difficulty')}
-        value={config.difficulty}
-        onChange={(difficulty) => onChange({ ...config, difficulty })}
+        value={config.turns == null ? config.difficulty : ('custom' as const)}
+        onChange={(difficulty) => difficulty !== 'custom' && onChange({ ...config, difficulty, turns: null })}
         options={(['easy', 'normal', 'hard'] as const).map((d) => ({
           value: d,
           label: t(`duet.diff.${d}`, { n: DUET_TURNS[d] }),
         }))}
+      />
+      <Stepper
+        label={t('duet.cfg.turns')}
+        hint={t('duet.cfg.turnsHint')}
+        value={duetTurns(config)}
+        min={3}
+        max={20}
+        onChange={(turns) => onChange({ ...config, turns })}
       />
       <PackPicker kind="words" value={config.packs} onChange={(packs) => onChange({ ...config, packs })} />
     </div>

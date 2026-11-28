@@ -15,6 +15,7 @@ import {
 } from '@/core/engine/types';
 import { infoRoleSchema, type InfoRole } from '@/custom/schemas';
 import { sameAnswer } from '@/lib/normalize';
+import { isAway, present, sameIds } from '../away';
 
 /**
  * Shared core of the hidden-word family (§6-الف):
@@ -127,6 +128,10 @@ export interface HWState {
   roundSeconds: number;
   endsAt: number | null;
   voteMode: 'secret' | 'host';
+  /** secret vote time limit (0/undefined = none) */
+  voteSeconds?: number;
+  /** undefined = true (states saved before the option existed) */
+  tieRevote?: boolean;
   elimination: 'single' | 'multi';
   spyGuessAnytime: boolean;
   votes: Record<PlayerId, PlayerId>;
@@ -140,11 +145,19 @@ export interface HWState {
   guesser: PlayerId | null;
   guessReason: 'caught' | 'declared' | null;
   outcome: Outcome | null;
+  /** online players who left or dropped: their acks and votes aren't waited for */
+  away?: PlayerId[];
 }
 
 export const baseConfig = {
   roundSeconds: z.number().int().min(0).max(1800).default(300),
   voteMode: z.enum(['secret', 'host']).default('secret'),
+  /** time limit for the secret vote, 0 = none; when it runs out the votes cast so far decide */
+  voteSeconds: z.number().int().min(0).max(300).default(0),
+  /** a tie is re-voted between the tied players; off = a tie means nobody is out (single: spies win) */
+  tieRevote: z.boolean().default(true),
+  /** spies may stop the round and guess the secret at any time (in the modes that allow it) */
+  spyCanGuess: z.boolean().default(true),
   /** custom information roles (§7.2) with how many of each */
   extraRoles: z
     .array(z.object({ role: infoRoleSchema, n: z.number().int().min(0).max(4) }))
@@ -177,6 +190,9 @@ export interface HWModeDef<C> {
 type BaseCfg = {
   roundSeconds: number;
   voteMode: 'secret' | 'host';
+  voteSeconds?: number;
+  tieRevote?: boolean;
+  spyCanGuess?: boolean;
   extraRoles: { role: InfoRole; n: number }[];
 };
 
@@ -251,6 +267,13 @@ function startDiscuss(s: HWState, now: number) {
   s.endsAt = s.roundSeconds > 0 ? now + s.roundSeconds * 1000 : null;
 }
 
+/** (re)opens the vote, with its clock if the host set one */
+function openVote(s: HWState, now: number) {
+  s.phase = 'vote';
+  const sec = s.voteMode === 'secret' ? (s.voteSeconds ?? 0) : 0;
+  s.endsAt = sec > 0 ? now + sec * 1000 : null;
+}
+
 function checkMulti(s: HWState, now: number): HWState {
   const spies = s.alive.filter((id) => isSpyTeam(s, id)).length;
   const citizens = s.alive.length - spies;
@@ -290,13 +313,19 @@ function tally(s: HWState, now: number): HWState {
   s.lastTally = counts;
   const max = Math.max(...Object.values(counts));
   const top = Object.keys(counts).filter((id) => counts[id] === max);
+  if (top.length === 0) {
+    // nobody voted (time ran out, or everyone who could is away): vote again
+    s.votes = {};
+    openVote(s, now);
+    return s;
+  }
   if (top.length === 1) {
     s.notice = null;
     return eliminate(s, top[0]!, now);
   }
   s.ties++;
   s.votes = {};
-  if (s.ties >= 2) {
+  if (s.ties >= 2 || s.tieRevote === false) {
     s.notice = { k: 'hw.notice.tieTwice' };
     if (s.elimination === 'single') return finish(s, 'spies', 'hw.reason.tie');
     s.round++;
@@ -307,7 +336,52 @@ function tally(s: HWState, now: number): HWState {
   // re-vote only between the tied players
   s.candidates = top;
   s.notice = { k: 'hw.notice.tie' };
+  openVote(s, now);
   return s;
+}
+
+const allAcked = (s: HWState) => s.players.every((p) => s.acked.includes(p.id) || isAway(s, p.id));
+/** every living player who is still here has voted (and at least one vote is in) */
+const allVoted = (s: HWState) =>
+  Object.keys(s.votes).length > 0 && present(s, s.alive).every((id) => s.votes[id]);
+
+function guess(s: HWState, actor: PlayerId, answer: string, now: number): HWState {
+  const correct = sameAnswer(answer, s.secret);
+  const role = roleOf(s, actor);
+  if (correct) {
+    return role.win === 'solo'
+      ? finish(s, 'solo', 'hw.reason.soloGuess', { soloId: actor, guess: answer })
+      : finish(s, 'spies', 'hw.reason.guessed', { guess: answer });
+  }
+  s.notice = { k: 'hw.notice.wrongGuess', p: { guess: answer } };
+  if (s.guessReason === 'declared' || s.elimination === 'single') {
+    const r = citizensWin(s, 'hw.reason.wrongGuess', actor);
+    if (r.outcome) r.outcome.guess = answer;
+    return r;
+  }
+  s.guesser = null;
+  return checkMulti(s, now);
+}
+
+/** online: players who are away don't block the reveal or the vote, and lose their guess */
+export function awayHW(state: HWState, away: PlayerId[], ctx: Ctx): HWState {
+  const s = clone(state);
+  s.away = [...away];
+  let moved = false;
+  if (s.phase === 'reveal' && allAcked(s)) {
+    startDiscuss(s, ctx.now);
+    moved = true;
+  } else if (s.phase === 'vote' && s.voteMode === 'secret' && allVoted(s)) {
+    tally(s, ctx.now);
+    moved = true;
+  } else if (s.phase === 'guess' && s.guesser && isAway(s, s.guesser)) {
+    guess(s, s.guesser, '—', ctx.now);
+    moved = true;
+  } else if (s.phase === 'witness' && s.guesser && isAway(s, s.guesser)) {
+    finish(s, 'citizens', 'hw.reason.witnessSafe');
+    moved = true;
+  }
+  return moved || !sameIds(state.away, away) ? s : state;
 }
 
 // ---------------------------------------------------------------- module factory
@@ -337,8 +411,10 @@ export function setupHW(
     roundSeconds: cfg.roundSeconds,
     endsAt: null,
     voteMode: cfg.voteMode,
+    voteSeconds: cfg.voteSeconds ?? 0,
+    tieRevote: cfg.tieRevote ?? true,
     elimination: def.elimination,
-    spyGuessAnytime: def.spyGuessAnytime,
+    spyGuessAnytime: def.spyGuessAnytime && cfg.spyCanGuess !== false,
     votes: {},
     ties: 0,
     candidates: null,
@@ -364,20 +440,24 @@ export function reduceHW(
     case 'ack': {
       if (s.phase !== 'reveal' || s.acked.includes(actor)) return state;
       s.acked.push(actor);
-      if (s.acked.length >= s.players.length) startDiscuss(s, now);
+      if (allAcked(s)) startDiscuss(s, now);
       return s;
     }
     case '$timeout': {
+      if (s.phase === 'vote') {
+        // the vote clock ran out: the votes cast so far decide
+        if (!s.endsAt || now < s.endsAt) return state;
+        s.notice = { k: 'hw.notice.voteTimeUp' };
+        return tally(s, now);
+      }
       if (s.phase !== 'discuss') return state;
-      s.phase = 'vote';
-      s.endsAt = null;
+      openVote(s, now);
       s.notice = { k: 'hw.notice.timeUp' };
       return s;
     }
     case 'startVote': {
       if (s.phase !== 'discuss' || !hostOk(s, actor)) return state;
-      s.phase = 'vote';
-      s.endsAt = null;
+      openVote(s, now);
       s.notice = null;
       return s;
     }
@@ -387,7 +467,7 @@ export function reduceHW(
         return state;
       if (s.candidates && !s.candidates.includes(action.target)) return state;
       s.votes[actor] = action.target;
-      if (s.alive.every((id) => s.votes[id])) return tally(s, now);
+      if (allVoted(s)) return tally(s, now);
       return s;
     }
     case 'hostEliminate': {
@@ -407,21 +487,7 @@ export function reduceHW(
     }
     case 'guess': {
       if (s.phase !== 'guess' || actor !== s.guesser) return state;
-      const correct = sameAnswer(action.answer, s.secret);
-      const role = roleOf(s, actor);
-      if (correct) {
-        return role.win === 'solo'
-          ? finish(s, 'solo', 'hw.reason.soloGuess', { soloId: actor, guess: action.answer })
-          : finish(s, 'spies', 'hw.reason.guessed', { guess: action.answer });
-      }
-      s.notice = { k: 'hw.notice.wrongGuess', p: { guess: action.answer } };
-      if (s.guessReason === 'declared' || s.elimination === 'single') {
-        const r = citizensWin(s, 'hw.reason.wrongGuess', actor);
-        if (r.outcome) r.outcome.guess = action.answer;
-        return r;
-      }
-      s.guesser = null;
-      return checkMulti(s, now);
+      return guess(s, actor, action.answer, now);
     }
     case 'witnessGuess': {
       if (s.phase !== 'witness' || actor !== s.guesser) return state;
@@ -439,6 +505,8 @@ export interface HWView {
   phase: Phase;
   round: number;
   endsAt: number | null;
+  /** full length of the running clock (seconds), for the timer ring */
+  timerTotal: number;
   players: Player[];
   alive: PlayerId[];
   acked: PlayerId[];
@@ -485,6 +553,7 @@ export function viewHW(s: HWState, viewer: PlayerId | 'public'): HWView {
     phase: s.phase,
     round: s.round,
     endsAt: s.endsAt,
+    timerTotal: s.phase === 'vote' ? (s.voteSeconds ?? 0) : s.roundSeconds,
     players: s.players,
     alive: s.alive,
     acked: s.acked,
@@ -601,7 +670,8 @@ export function makeHWModule<C extends BaseCfg>(def: HWModeDef<C>): GameModule<C
     viewFor: viewHW,
     result: resultHW,
     pending: pendingHW,
-    deadline: (s) => (s.phase === 'discuss' ? s.endsAt : null),
+    away: awayHW,
+    deadline: (s) => (s.phase === 'discuss' || s.phase === 'vote' ? s.endsAt : null),
     validate: (config, n) => {
       if (n < def.meta.minPlayers) return { k: 'err.minPlayers', p: { n: def.meta.minPlayers } };
       if (n > def.meta.maxPlayers) return { k: 'err.maxPlayers', p: { n: def.meta.maxPlayers } };

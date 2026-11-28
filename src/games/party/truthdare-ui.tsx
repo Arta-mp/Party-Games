@@ -1,15 +1,16 @@
 import { m } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
-import { useT } from '@/i18n';
+import { useNum, useT } from '@/i18n';
 import { play } from '@/lib/fx';
-import { Avatar, Badge, Button, Card, Notice, Stepper, TextField } from '@/ui/kit';
+import { Avatar, Badge, Button, Card, Notice, Segmented, Stepper, TextField, Timer, Toggle } from '@/ui/kit';
 import { cn } from '@/ui/cn';
 import { CATEGORIES, type TDAction, type TDConfig, type TDView } from './truthdare';
 import { TotalsTable } from './shared-ui';
 
 export function TruthDareSetup({ config, onChange }: SetupProps<TDConfig>) {
   const t = useT();
+  const num = useNum();
   return (
     <div className="flex flex-col gap-3">
       <span className="text-muted text-sm font-bold">{t('td.cfg.level')}</span>
@@ -43,6 +44,29 @@ export function TruthDareSetup({ config, onChange }: SetupProps<TDConfig>) {
         min={2}
         max={60}
         onChange={(turns) => onChange({ ...config, turns })}
+      />
+      <Segmented
+        label={t('td.cfg.choice')}
+        value={config.choice ?? 'both'}
+        onChange={(choice) => onChange({ ...config, choice })}
+        options={(['both', 'truth', 'dare', 'random'] as const).map((c) => ({
+          value: c,
+          label: t(`td.choice.${c}`),
+        }))}
+      />
+      <Stepper
+        label={t('td.cfg.taskTime')}
+        value={config.taskSeconds ?? 0}
+        min={0}
+        max={300}
+        step={15}
+        format={(v) => (v ? t('common.seconds', { n: num(v) }) : t('common.noTimer'))}
+        onChange={(taskSeconds) => onChange({ ...config, taskSeconds })}
+      />
+      <Toggle
+        label={t('td.cfg.skipPenalty')}
+        checked={config.skipPenalty ?? false}
+        onChange={(skipPenalty) => onChange({ ...config, skipPenalty })}
       />
     </div>
   );
@@ -95,7 +119,7 @@ function Spinner({ view }: { view: TDView }) {
   );
 }
 
-export function TruthDarePlay({ view, dispatch, me, isHost }: PlayProps<TDView, TDAction>) {
+export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDView, TDAction>) {
   const t = useT();
   const name = view.players.find((p) => p.id === view.current)?.name ?? '';
   const mine = view.local || me === view.current;
@@ -148,6 +172,15 @@ export function TruthDarePlay({ view, dispatch, me, isHost }: PlayProps<TDView, 
               </p>
             )}
           </Card>
+          {view.endsAt && (
+            <Timer
+              endsAt={view.endsAt}
+              total={view.taskSeconds}
+              now={now}
+              size={110}
+              onTick={(s) => s > 0 && s <= 5 && play('tick')}
+            />
+          )}
           {(view.local || (me && me !== view.current)) && (
             <form
               className="flex gap-2"

@@ -109,6 +109,25 @@ export class GameRunner {
     return { ...snap, state, hostId: newHostId };
   }
 
+  /**
+   * Tells the game which players are away (left / disconnected) so it can skip their turns.
+   * Returns true when state changed.
+   */
+  setAway(away: PlayerId[], now: number): boolean {
+    if (!this.module.away) return false;
+    const rng = createRng(`${this.seed}:${this.step}:away`);
+    try {
+      const next = this.module.away(this.state, away, { now, rng, hostId: this.hostId });
+      if (next === this.state) return false;
+      this.step++;
+      this.state = next;
+      return true;
+    } catch (err) {
+      if (err instanceof GameError) return false;
+      throw err;
+    }
+  }
+
   /** Fires `$timeout` if the module's deadline passed. Returns true when state changed. */
   tick(now: number): boolean {
     const d = this.deadline();

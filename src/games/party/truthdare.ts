@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
+import { isAway, sameIds } from '../away';
 import { META } from '../meta';
 import { TruthDarePlay, TruthDareSetup } from './truthdare-ui';
 
@@ -16,6 +17,12 @@ export const tdConfig = z.object({
   categories: z.array(z.enum(CATEGORIES)).min(1).default(['family', 'friends']),
   turns: z.number().int().min(2).max(60).default(12),
   packs: packSelection.default({ builtin: ['truthdare-fa'], custom: [] }),
+  /** both = the chosen player picks; truth/dare only; random = the app decides */
+  choice: z.enum(['both', 'truth', 'dare', 'random']).default('both'),
+  /** skipping a card costs a point */
+  skipPenalty: z.boolean().default(false),
+  /** countdown shown while the task is done, 0 = none */
+  taskSeconds: z.number().int().min(0).max(300).default(0),
 });
 export type TDConfig = z.infer<typeof tdConfig>;
 
@@ -43,9 +50,34 @@ export interface TDState {
   author: PlayerId | null;
   used: string[];
   points: Record<PlayerId, number>;
+  /** online players who left or dropped: the spinner skips them */
+  away?: PlayerId[];
+  /** task countdown (only shown, nothing happens when it ends) */
+  endsAt?: number | null;
 }
 
-export type TDView = Omit<TDState, 'used' | 'hostId' | 'cfg'> & { categories: TDCategory[]; turns: number };
+export type TDView = Omit<TDState, 'used' | 'hostId' | 'cfg' | 'away' | 'endsAt'> & {
+  categories: TDCategory[];
+  turns: number;
+  endsAt: number | null;
+  taskSeconds: number;
+};
+
+/** draws a fresh truth or dare from the enabled categories and starts the task */
+function drawCard(s: TDState, kind: 'truth' | 'dare', rng: { pick<T>(x: readonly T[]): T }, now: number) {
+  const cats: string[] = s.cfg.categories;
+  const all = itemsOf('questions', s.cfg.packs).filter(
+    (q) => q.type === kind && cats.includes(q.level ?? 'family'),
+  );
+  const fresh = all.filter((q) => !s.used.includes(q.q));
+  const pick = rng.pick(fresh.length ? fresh : all.length ? all : [{ q: '—' }]);
+  s.used.push(pick.q);
+  s.kind = kind;
+  s.prompt = pick.q;
+  s.author = null;
+  s.phase = 'task';
+  s.endsAt = s.cfg.taskSeconds ? now + s.cfg.taskSeconds * 1000 : null;
+}
 
 export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
   id: 'party.truthdare',
@@ -75,25 +107,24 @@ export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
     switch (action.type) {
       case 'spin': {
         if (s.phase !== 'spin' || !hostOk) return state;
-        const pool = s.players.filter((p) => p.id !== s.current);
-        s.current = ctx.rng.pick(pool.length ? pool : s.players).id;
+        const here = s.players.filter((p) => !isAway(s, p.id));
+        const pool = here.filter((p) => p.id !== s.current);
+        s.current = ctx.rng.pick(pool.length ? pool : here.length ? here : s.players).id;
         s.spinId++;
-        s.phase = 'choose';
+        const choice = s.cfg.choice ?? 'both';
+        if (choice === 'both') s.phase = 'choose';
+        else
+          drawCard(
+            s,
+            choice === 'random' ? (ctx.rng.chance(0.5) ? 'truth' : 'dare') : choice,
+            ctx.rng,
+            ctx.now,
+          );
         return s;
       }
       case 'choose': {
         if (s.phase !== 'choose' || (actor !== s.current && !s.local)) return state;
-        const cats: string[] = s.cfg.categories;
-        const all = itemsOf('questions', s.cfg.packs).filter(
-          (q) => q.type === action.kind && cats.includes(q.level ?? 'family'),
-        );
-        const fresh = all.filter((q) => !s.used.includes(q.q));
-        const pick = ctx.rng.pick(fresh.length ? fresh : all.length ? all : [{ q: '—' }]);
-        s.used.push(pick.q);
-        s.kind = action.kind;
-        s.prompt = pick.q;
-        s.author = null;
-        s.phase = 'task';
+        drawCard(s, action.kind, ctx.rng, ctx.now);
         return s;
       }
       case 'custom': {
@@ -107,10 +138,13 @@ export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
         if (s.phase !== 'task' || !(hostOk || actor === s.current)) return state;
         if (action.ok && s.current)
           s.points[s.current] = (s.points[s.current] ?? 0) + (s.kind === 'dare' ? 2 : 1);
+        if (!action.ok && s.current && s.cfg.skipPenalty)
+          s.points[s.current] = (s.points[s.current] ?? 0) - 1;
         s.turn++;
         s.kind = null;
         s.prompt = null;
         s.author = null;
+        s.endsAt = null;
         s.phase = s.turn >= s.cfg.turns ? 'over' : 'spin';
         return s;
       }
@@ -135,6 +169,8 @@ export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
     points: s.points,
     categories: s.cfg.categories,
     turns: s.cfg.turns,
+    endsAt: s.phase === 'task' ? (s.endsAt ?? null) : null,
+    taskSeconds: s.cfg.taskSeconds ?? 0,
   }),
   result(s) {
     if (s.phase !== 'over') return null;
@@ -147,6 +183,14 @@ export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
       reveal: s.players.map((p) => ({ playerId: p.id, label: `${s.points[p.id] ?? 0}` })),
       highlights: winners.map((w) => ({ key: 'mvp', playerId: w })),
     };
+  },
+  /** online: the spinner skips away players; if the chosen one goes away, spin again */
+  away(state, away) {
+    const lost =
+      (state.phase === 'choose' || state.phase === 'task') && !!state.current && away.includes(state.current);
+    if (!lost && sameIds(state.away, away)) return state;
+    const s = { ...state, away: [...away] };
+    return lost ? { ...s, phase: 'spin', kind: null, prompt: null, author: null, endsAt: null } : s;
   },
   validate: (_c, n) => (n < 2 ? { k: 'err.minPlayers', p: { n: 2 } } : null),
   screens: { Setup: TruthDareSetup, Play: TruthDarePlay },

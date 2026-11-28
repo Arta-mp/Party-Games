@@ -67,6 +67,15 @@ export function DrawingSetup({ config, onChange }: SetupProps<DrawConfig>) {
         max={4}
         onChange={(rounds) => onChange({ ...config, rounds })}
       />
+      <Stepper
+        label={t('draw.cfg.choices')}
+        hint={t('draw.cfg.choicesHint')}
+        value={config.wordChoices ?? 1}
+        min={1}
+        max={3}
+        format={(v) => (v === 1 ? t('draw.cfg.choicesOff') : num(v))}
+        onChange={(wordChoices) => onChange({ ...config, wordChoices })}
+      />
       <PackPicker kind="words" value={config.packs} onChange={(packs) => onChange({ ...config, packs })} />
     </div>
   );
@@ -199,6 +208,33 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
           </Button>
         )}
         {scoreboard}
+      </div>
+    );
+  }
+
+  if (view.phase === 'choose') {
+    if (!view.options)
+      return (
+        <div className="flex flex-col gap-4">
+          <Notice>{t('draw.choosing', { name: name(view.drawer) })}</Notice>
+          {scoreboard}
+        </div>
+      );
+    return (
+      <div className="flex flex-col gap-3">
+        <h2 className="text-xl font-black">{t('draw.chooseWord')}</h2>
+        {view.options.map((w, i) => (
+          <Button
+            key={w}
+            size="xl"
+            variant="secondary"
+            block
+            onClick={() => dispatch({ type: 'choose', index: i })}
+            data-testid={`draw-option-${i}`}
+          >
+            {w}
+          </Button>
+        ))}
       </div>
     );
   }

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { itemsOf } from '@/content/builtin';
 import { clone, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
 import { compactFa, firstLetter } from '@/lib/normalize';
+import { present, sameIds } from '../away';
 import { META } from '../meta';
 import { EsmFamilPlay, EsmFamilSetup } from './esmfamil-ui';
 
@@ -22,6 +23,16 @@ export const esmConfig = z.object({
   roundSeconds: z.number().int().min(30).max(600).default(120),
   stopGraceSeconds: z.number().int().min(0).max(30).default(5),
   hardLetters: z.boolean().default(false),
+  /** points: a unique answer / the same answer as someone else / the only valid answer in its column */
+  points: z
+    .object({
+      unique: z.number().int().min(0).max(50).default(10),
+      dup: z.number().int().min(0).max(50).default(5),
+      solo: z.number().int().min(0).max(100).default(20),
+    })
+    .default({ unique: 10, dup: 5, solo: 20 }),
+  /** answers must start with the letter (off = only the table's votes decide) */
+  checkLetter: z.boolean().default(true),
 });
 export type EsmConfig = z.infer<typeof esmConfig>;
 
@@ -61,6 +72,8 @@ export interface EsmState {
   rejections: Record<PlayerId, Record<number, PlayerId[]>>;
   roundScores: Record<PlayerId, number[]> | null;
   totals: Record<PlayerId, number>;
+  /** online players who left or dropped: they don't count when the table votes answers out */
+  away?: PlayerId[];
 }
 
 export interface EsmView {
@@ -96,21 +109,30 @@ export function autoValid(answer: string, letter: string): boolean {
 export function isRejected(s: EsmState, player: PlayerId, col: number): boolean {
   const votes = s.rejections[player]?.[col] ?? [];
   if (s.local) return votes.length > 0;
-  const others = s.players.length - 1;
-  return votes.length * 2 > others;
+  const others = present(
+    s,
+    s.players.map((p) => p.id),
+  ).filter((p) => p !== player).length;
+  return votes.length * 2 > Math.max(1, others);
+}
+
+/** the letter check (unless the host turned it off) and the table's vote */
+export function isValid(s: EsmState, p: PlayerId, c: number): boolean {
+  const answer = s.answers[p]?.[c] ?? '';
+  const auto = s.cfg.checkLetter === false ? compactFa(answer).length >= 2 : autoValid(answer, s.letter);
+  return auto && !isRejected(s, p, c);
 }
 
 export function scoreRound(s: EsmState): Record<PlayerId, number[]> {
   const out: Record<PlayerId, number[]> = {};
-  const valid = (p: PlayerId, c: number) =>
-    autoValid(s.answers[p]?.[c] ?? '', s.letter) && !isRejected(s, p, c);
+  const pts = s.cfg.points ?? { unique: 10, dup: 5, solo: 20 };
   for (const p of s.players) out[p.id] = s.cfg.columns.map(() => 0);
   s.cfg.columns.forEach((_, c) => {
-    const ok = s.players.filter((p) => valid(p.id, c));
+    const ok = s.players.filter((p) => isValid(s, p.id, c));
     for (const p of ok) {
       const key = compactFa(s.answers[p.id]![c]!);
       const dup = ok.filter((o) => compactFa(s.answers[o.id]![c]!) === key).length > 1;
-      out[p.id]![c] = ok.length === 1 ? 20 : dup ? 5 : 10;
+      out[p.id]![c] = ok.length === 1 ? pts.solo : dup ? pts.dup : pts.unique;
     }
   });
   return out;
@@ -263,9 +285,7 @@ export const esmFamil: GameModule<EsmConfig, EsmState, EsmAction, EsmView> = {
         ? s.players.map((p) => ({
             player: p.id,
             answers: s.answers[p.id] ?? [],
-            valid: s.cfg.columns.map(
-              (_, c) => autoValid(s.answers[p.id]?.[c] ?? '', s.letter) && !isRejected(s, p.id, c),
-            ),
+            valid: s.cfg.columns.map((_, c) => isValid(s, p.id, c)),
             rejectVotes: s.cfg.columns.map((_, c) => s.rejections[p.id]?.[c]?.length ?? 0),
             myRejects: s.cfg.columns.map(
               (_, c) => viewer !== 'public' && !!s.rejections[p.id]?.[c]?.includes(viewer),
@@ -294,6 +314,7 @@ export const esmFamil: GameModule<EsmConfig, EsmState, EsmAction, EsmView> = {
       highlights: winners.map((w) => ({ key: 'mvp', playerId: w })),
     };
   },
+  away: (state, away) => (sameIds(state.away, away) ? state : { ...state, away: [...away] }),
   pending(s) {
     if (s.phase === 'write' && s.local)
       return s.players

@@ -12,6 +12,7 @@ export function EsmFamilSetup({ config, onChange }: SetupProps<EsmConfig>) {
   const num = useNum();
   const all = [...new Set([...defaultColumns(), ...config.columns])];
   const [newCol, setNewCol] = useState('');
+  const pts = config.points ?? { unique: 10, dup: 5, solo: 20 };
   const toggle = (c: string) => {
     const on = config.columns.includes(c);
     const next = on ? config.columns.filter((x) => x !== c) : [...config.columns, c];
@@ -48,6 +49,24 @@ export function EsmFamilSetup({ config, onChange }: SetupProps<EsmConfig>) {
         checked={config.hardLetters}
         onChange={(hardLetters) => onChange({ ...config, hardLetters })}
       />
+      <Toggle
+        label={t('esm.cfg.checkLetter')}
+        hint={t('esm.cfg.checkLetterHint')}
+        checked={config.checkLetter ?? true}
+        onChange={(checkLetter) => onChange({ ...config, checkLetter })}
+      />
+      <span className="text-muted text-sm font-bold">{t('esm.cfg.points')}</span>
+      {(['unique', 'dup', 'solo'] as const).map((k) => (
+        <Stepper
+          key={k}
+          label={t(`esm.cfg.points.${k}`)}
+          value={pts[k]}
+          min={0}
+          max={k === 'solo' ? 100 : 50}
+          step={5}
+          onChange={(v) => onChange({ ...config, points: { ...pts, [k]: v } })}
+        />
+      ))}
       <span className="text-muted text-sm font-bold">{t('esm.cfg.columns')}</span>
       <div className="flex flex-wrap gap-2">
         {all.map((c) => (

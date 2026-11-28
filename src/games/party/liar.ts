@@ -3,6 +3,7 @@ import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, GameError, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
 import { compactFa, sameAnswer } from '@/lib/normalize';
+import { present, sameIds } from '../away';
 import { META } from '../meta';
 import { LiarPlay, LiarSetup } from './liar-ui';
 
@@ -13,6 +14,11 @@ import { LiarPlay, LiarSetup } from './liar-ui';
 export const liarConfig = z.object({
   rounds: z.number().int().min(1).max(15).default(5),
   packs: packSelection.default({ builtin: ['trivia-fa'], custom: [] }),
+  /** points for picking the truth / for every player your lie fooled */
+  truthPoints: z.number().int().min(0).max(10).default(2),
+  foolPoints: z.number().int().min(0).max(10).default(1),
+  /** after the reveal, vote for the funniest lie (+1 to its author) */
+  funnyVote: z.boolean().default(true),
 });
 export type LiarConfig = z.infer<typeof liarConfig>;
 
@@ -44,7 +50,25 @@ export interface LiarState {
   lastGain: Record<PlayerId, number>;
   funny: Record<PlayerId, number>;
   funnyWinners: number[] | null;
+  /** online players who left or dropped: nobody waits for their lie, pick or vote */
+  away?: PlayerId[];
+  /** scoring options (undefined = the classic 2 / 1 / funny vote on) */
+  rules?: { truth: number; fool: number; funny: boolean };
 }
+
+const rulesOf = (s: LiarState) => s.rules ?? { truth: 2, fool: 1, funny: true };
+
+const ids = (s: LiarState) =>
+  present(
+    s,
+    s.players.map((p) => p.id),
+  );
+const allLied = (s: LiarState) => Object.keys(s.lies).length > 0 && ids(s).every((p) => s.lies[p]);
+const allPicked = (s: LiarState) =>
+  Object.keys(s.picks).length > 0 && ids(s).every((p) => s.picks[p] != null);
+/** players who can vote for the funniest lie: there is a lie that isn't theirs */
+const funnyVoters = (s: LiarState) =>
+  ids(s).filter((p) => s.options.some((x) => x.authors.length && !x.authors.includes(p)));
 
 export interface LiarView {
   phase: LiarState['phase'];
@@ -65,6 +89,7 @@ export interface LiarView {
   myFunny: number | null;
   funnyVoted: PlayerId[];
   funnyWinners: number[] | null;
+  funnyVote: boolean;
 }
 
 function buildOptions(s: LiarState, rng: { shuffle<T>(x: readonly T[]): T[] }) {
@@ -84,10 +109,11 @@ function score(s: LiarState) {
     s.scores[p] = (s.scores[p] ?? 0) + n;
     s.lastGain[p] = (s.lastGain[p] ?? 0) + n;
   };
+  const r = rulesOf(s);
   for (const [p, i] of Object.entries(s.picks)) {
     const o = s.options[i]!;
-    if (o.authors.length === 0) add(p, 2);
-    else for (const a of o.authors) if (a !== p) add(a, 1);
+    if (o.authors.length === 0) add(p, r.truth);
+    else for (const a of o.authors) if (a !== p) add(a, r.fool);
   }
 }
 
@@ -133,6 +159,7 @@ export const liar: GameModule<LiarConfig, LiarState, LiarAction, LiarView> = {
       lastGain: {},
       funny: {},
       funnyWinners: null,
+      rules: { truth: cfg.truthPoints ?? 2, fool: cfg.foolPoints ?? 1, funny: cfg.funnyVote ?? true },
     };
   },
   reduce(state, action, actor, ctx) {
@@ -143,7 +170,7 @@ export const liar: GameModule<LiarConfig, LiarState, LiarAction, LiarView> = {
         // writing the real answer is not allowed: tell the player to try another lie
         if (sameAnswer(action.text, s.questions[s.round]!.answer)) throw new GameError('liar-too-true');
         s.lies[actor] = action.text;
-        if (s.players.every((p) => s.lies[p.id])) {
+        if (allLied(s)) {
           buildOptions(s, ctx.rng);
           s.phase = 'pick';
         }
@@ -154,14 +181,14 @@ export const liar: GameModule<LiarConfig, LiarState, LiarAction, LiarView> = {
         const o = s.options[action.option];
         if (!o || o.authors.includes(actor)) return state;
         s.picks[actor] = action.option;
-        if (s.players.every((p) => s.picks[p.id] != null)) {
+        if (allPicked(s)) {
           score(s);
           s.phase = 'reveal';
         }
         return s;
       }
       case 'funny': {
-        if (s.phase !== 'reveal' || s.funnyWinners) return state;
+        if (s.phase !== 'reveal' || s.funnyWinners || !rulesOf(s).funny) return state;
         const o = s.options[action.option];
         if (
           !o ||
@@ -171,15 +198,12 @@ export const liar: GameModule<LiarConfig, LiarState, LiarAction, LiarView> = {
           return state;
         s.funny[actor] = action.option;
         // pass & play: the table picks one together; online: when everyone has voted
-        const voters = s.players.filter((p) =>
-          s.options.some((x) => x.authors.length && !x.authors.includes(p.id)),
-        );
-        if (s.local || voters.every((p) => s.funny[p.id] != null)) finishFunny(s);
+        if (s.local || funnyVoters(s).every((p) => s.funny[p] != null)) finishFunny(s);
         return s;
       }
       case 'next':
         if (s.phase !== 'reveal' || !(s.local || actor === s.hostId)) return state;
-        if (!s.funnyWinners) finishFunny(s);
+        if (!s.funnyWinners && rulesOf(s).funny) finishFunny(s);
         s.round++;
         s.funny = {};
         s.funnyWinners = null;
@@ -229,6 +253,7 @@ export const liar: GameModule<LiarConfig, LiarState, LiarAction, LiarView> = {
       myFunny: viewer === 'public' ? null : (s.funny[viewer] ?? null),
       funnyVoted: Object.keys(s.funny),
       funnyWinners: s.funnyWinners,
+      funnyVote: rulesOf(s).funny,
       local: s.local,
     };
   },
@@ -243,6 +268,30 @@ export const liar: GameModule<LiarConfig, LiarState, LiarAction, LiarView> = {
       reveal: s.players.map((p) => ({ playerId: p.id, label: String(s.scores[p.id] ?? 0) })),
       highlights: winners.map((w) => ({ key: 'mvp', playerId: w })),
     };
+  },
+  away(state, away, ctx) {
+    const s = clone(state);
+    s.away = [...away];
+    let moved = false;
+    if (s.phase === 'write' && allLied(s)) {
+      buildOptions(s, ctx.rng);
+      s.phase = 'pick';
+      moved = true;
+    } else if (s.phase === 'pick' && allPicked(s)) {
+      score(s);
+      s.phase = 'reveal';
+      moved = true;
+    } else if (
+      s.phase === 'reveal' &&
+      rulesOf(s).funny &&
+      !s.funnyWinners &&
+      Object.keys(s.funny).length > 0 &&
+      funnyVoters(s).every((p) => s.funny[p] != null)
+    ) {
+      finishFunny(s);
+      moved = true;
+    }
+    return moved || !sameIds(state.away, away) ? s : state;
   },
   pending(s) {
     if (s.phase === 'write') return s.players.map((p) => p.id).filter((p) => !s.lies[p]);
