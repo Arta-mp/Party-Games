@@ -7,26 +7,36 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type ComponentType,
   type HTMLAttributes,
   type InputHTMLAttributes,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { avatarColor, initials } from '@/core/identity/identity';
 import { useNum, useT } from '@/i18n';
 import { cn } from './cn';
+import { IconAlert, IconBack, IconBan, IconCheck, IconClose, IconInfo, IconMinus, IconPlus } from './icons';
+
+/** shared motion curve (ui-ux-pro-max: ease-out-expo, exits ~70% of enters) */
+const EASE = [0.16, 1, 0.3, 1] as const;
 
 // ------------------------------------------------------------------ Button
 export const buttonVariants = cva(
-  'inline-flex select-none items-center justify-center gap-2 rounded-2xl font-bold transition-[transform,background,opacity] duration-150 active:scale-[.97] disabled:pointer-events-none disabled:opacity-40',
+  'relative inline-flex select-none items-center justify-center gap-2 rounded-2xl font-bold transition-[transform,background-color,box-shadow,opacity,filter] duration-200 ease-[var(--ease-out)] active:scale-[.97] disabled:pointer-events-none disabled:opacity-45',
   {
     variants: {
       variant: {
-        primary: 'bg-accent text-accent-ink shadow-card',
-        secondary: 'border border-border bg-surface-2 text-text',
-        ghost: 'text-text hover:bg-surface-2',
-        outline: 'border-2 border-accent text-accent',
-        danger: 'bg-danger text-white',
-        success: 'bg-success text-black',
+        primary:
+          'bg-accent text-accent-ink shadow-glow [background-image:linear-gradient(180deg,rgb(255_255_255/.2),transparent_60%)] hover:brightness-105',
+        secondary: 'border border-hairline bg-surface-2 text-text shadow-soft hover:bg-surface-3',
+        ghost: 'text-text hover:bg-surface-2 active:bg-surface-2',
+        outline: 'border-2 border-accent/70 bg-accent/5 text-accent hover:bg-accent/10',
+        danger:
+          'bg-danger text-white shadow-soft [background-image:linear-gradient(180deg,rgb(255_255_255/.14),transparent_60%)]',
+        success:
+          'bg-success text-bg shadow-soft [background-image:linear-gradient(180deg,rgb(255_255_255/.18),transparent_60%)]',
       },
       size: {
         sm: 'h-12 px-4 text-sm',
@@ -57,21 +67,36 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
+/** square icon-only button; `label` is required (screen readers and long-press tooltips) */
+export const IconButton = forwardRef<
+  HTMLButtonElement,
+  Omit<ButtonProps, 'size' | 'children'> & { label: string; icon: ComponentType<{ size?: number }> }
+>(function IconButton({ label, icon: Icon, variant = 'ghost', className, ...props }, ref) {
+  return (
+    <Button
+      ref={ref}
+      variant={variant}
+      size="icon"
+      aria-label={label}
+      title={label}
+      className={cn('rounded-xl', className)}
+      {...props}
+    >
+      <Icon size={22} />
+    </Button>
+  );
+});
+
 // ------------------------------------------------------------------ Card
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn('border-border bg-surface rounded-[var(--radius-card)] border p-4', className)}
-      {...props}
-    />
-  );
+  return <div className={cn('surface rounded-[var(--radius-card)] p-4', className)} {...props} />;
 }
 
 export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
       className={cn(
-        'bg-surface-2 text-muted inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold',
+        'border-hairline bg-surface-2 text-muted inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap',
         className,
       )}
       {...props}
@@ -87,14 +112,26 @@ export function Notice({
   children: ReactNode;
 }) {
   const tones = {
-    info: 'border-accent/40 bg-accent/10',
-    warn: 'border-brand/50 bg-brand/10',
-    danger: 'border-danger/50 bg-danger/10',
-    success: 'border-success/50 bg-success/10',
+    info: 'border-accent/30 bg-accent/8',
+    warn: 'border-brand/45 bg-brand/10',
+    danger: 'border-danger/45 bg-danger/10',
+    success: 'border-success/45 bg-success/10',
   };
+  const icons = { info: IconInfo, warn: IconAlert, danger: IconBan, success: IconCheck };
+  const iconTone = {
+    info: 'text-accent',
+    warn: 'text-brand',
+    danger: 'text-danger',
+    success: 'text-success',
+  };
+  const Icon = icons[tone];
   return (
-    <div className={cn('rounded-2xl border px-4 py-3 text-sm leading-7', tones[tone])} role="status">
-      {children}
+    <div
+      className={cn('flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-sm leading-7', tones[tone])}
+      role="status"
+    >
+      <Icon size={18} className={cn('mt-1.5', iconTone[tone])} />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
@@ -105,7 +142,7 @@ export function Avatar({ name, size = 40, className }: { name: string; size?: nu
     <span
       aria-hidden
       className={cn(
-        'inline-grid shrink-0 place-items-center rounded-full font-black text-black/80',
+        'inline-grid shrink-0 place-items-center rounded-full font-black text-black/80 shadow-[inset_0_-2px_0_rgb(0_0_0/.12),inset_0_1px_0_rgb(255_255_255/.35)]',
         className,
       )}
       style={{ width: size, height: size, background: avatarColor(name), fontSize: size * 0.42 }}
@@ -142,10 +179,10 @@ export function PlayerChip({
       data-testid={testId}
       aria-pressed={onClick ? selected : undefined}
       className={cn(
-        'border-border bg-surface flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2 text-start transition',
+        'surface flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-start',
+        onClick && 'pressable hover:bg-surface-2',
         muted && 'opacity-45',
-        selected && 'border-accent bg-accent/15 ring-accent ring-2',
-        onClick && 'active:scale-[.98]',
+        selected && 'border-accent bg-accent/12 ring-accent/60 ring-2',
         className,
       )}
     >
@@ -154,6 +191,23 @@ export function PlayerChip({
       {badges}
       {trailing}
     </Comp>
+  );
+}
+
+/** small "ready / waiting / offline" status dot with a text label for screen readers */
+export function StatusDot({ tone, label }: { tone: 'ok' | 'wait' | 'off'; label: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        'inline-block size-3 shrink-0 rounded-full ring-4',
+        tone === 'ok' && 'bg-success ring-success/15',
+        tone === 'wait' && 'bg-brand ring-brand/15 animate-soft-pulse',
+        tone === 'off' && 'bg-muted/60 ring-muted/10',
+      )}
+    />
   );
 }
 
@@ -177,30 +231,96 @@ export function Screen({
 }) {
   const t = useT();
   return (
-    <div data-family={family} className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
-      {(title || onBack || headerEnd) && (
-        <header className="bg-bg/85 sticky top-0 z-20 flex h-16 items-center gap-2 px-4 backdrop-blur">
-          {onBack && (
-            <Button variant="ghost" size="icon" onClick={onBack} aria-label={t('common.back')}>
-              <span className="rtl:rotate-180">←</span>
-            </Button>
-          )}
-          <h1 className="min-w-0 flex-1 truncate text-xl font-black">{title}</h1>
-          {headerEnd}
-        </header>
-      )}
-      <main className={cn('flex flex-1 flex-col gap-4 px-4 pb-6', className)}>{children}</main>
-      {footer && (
-        <footer className="safe-bottom border-border bg-bg/90 sticky bottom-0 z-20 flex flex-col gap-2 border-t px-4 pt-3 backdrop-blur">
-          {footer}
-        </footer>
-      )}
+    <div data-family={family} className="app-backdrop min-h-dvh">
+      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
+        {(title || onBack || headerEnd) && (
+          <header className="safe-top border-hairline bg-bg/75 sticky top-0 z-20 border-b backdrop-blur-xl">
+            <div className="flex h-16 items-center gap-1.5 px-3">
+              {onBack && <IconButton label={t('common.back')} icon={IconBack} onClick={onBack} />}
+              <h1 className={cn('min-w-0 flex-1 truncate text-xl font-black', !onBack && 'ps-1')}>{title}</h1>
+              {headerEnd && <div className="flex items-center gap-1">{headerEnd}</div>}
+            </div>
+          </header>
+        )}
+        <main className={cn('flex flex-1 flex-col gap-4 px-4 pt-4 pb-6', className)}>{children}</main>
+        {footer && (
+          <footer className="safe-bottom border-hairline bg-bg/80 sticky bottom-0 z-20 flex flex-col gap-2 border-t px-4 pt-3 backdrop-blur-xl">
+            {footer}
+          </footer>
+        )}
+      </div>
     </div>
   );
 }
 
-export function SectionTitle({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn('text-muted mt-2 text-sm font-bold', className)}>{children}</h2>;
+export function SectionTitle({
+  children,
+  className,
+  action,
+}: {
+  children: ReactNode;
+  className?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className={cn('mt-2 flex items-center gap-2', className)}>
+      <h2 className="text-muted flex min-w-0 flex-1 items-center gap-2 text-sm font-black">{children}</h2>
+      {action}
+    </div>
+  );
+}
+
+/** a tappable list row (settings, menus): leading icon, label + hint, trailing content */
+export function ListRow({
+  icon: Icon,
+  label,
+  hint,
+  trailing,
+  onClick,
+  href,
+  danger,
+  testId,
+}: {
+  icon?: ComponentType<{ size?: number; className?: string }>;
+  label: ReactNode;
+  hint?: ReactNode;
+  trailing?: ReactNode;
+  onClick?: () => void;
+  href?: string;
+  danger?: boolean;
+  testId?: string;
+}) {
+  const body = (
+    <>
+      {Icon && (
+        <span
+          className={cn(
+            'grid size-10 shrink-0 place-items-center rounded-xl',
+            danger ? 'bg-danger/12 text-danger' : 'bg-accent/12 text-accent',
+          )}
+        >
+          <Icon size={20} />
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={cn('font-bold', danger && 'text-danger')}>{label}</span>
+        {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
+      </span>
+      {trailing}
+    </>
+  );
+  const cls = 'surface pressable flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start';
+  if (href)
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={cls} data-testid={testId}>
+        {body}
+      </a>
+    );
+  return (
+    <button type="button" onClick={onClick} className={cls} data-testid={testId}>
+      {body}
+    </button>
+  );
 }
 
 // ------------------------------------------------------------------ Sheet (bottom sheet dialog)
@@ -209,13 +329,17 @@ export function Sheet({
   onClose,
   title,
   children,
+  footer,
 }: {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
   children: ReactNode;
+  /** sticky actions at the bottom of the sheet (the primary action stays in thumb reach) */
+  footer?: ReactNode;
 }) {
   const id = useId();
+  const t = useT();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -229,32 +353,50 @@ export function Sheet({
           className="fixed inset-0 z-50 flex items-end justify-center"
           role="dialog"
           aria-modal
-          aria-labelledby={id}
+          aria-labelledby={title ? id : undefined}
         >
           <m.button
             type="button"
             aria-label="close"
-            className="absolute inset-0 bg-black/60"
+            tabIndex={-1}
+            className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
           />
           <m.div
-            className="safe-bottom border-border bg-surface relative max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border px-4 pt-3"
+            className="border-hairline bg-surface shadow-lift relative flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-[28px] border"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
+            exit={{ y: '100%', transition: { duration: 0.18, ease: 'easeIn' } }}
+            transition={{ duration: 0.28, ease: EASE }}
           >
-            <div className="bg-border mx-auto mb-3 h-1.5 w-12 rounded-full" />
-            {title && (
-              <h2 id={id} className="mb-3 text-lg font-black">
-                {title}
-              </h2>
+            <div className="bg-border mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full" aria-hidden />
+            <div className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-1">
+              {title && (
+                <h2 id={id} className="min-w-0 flex-1 text-lg font-black">
+                  {title}
+                </h2>
+              )}
+              <IconButton
+                label={t('common.close')}
+                icon={IconClose}
+                className="ms-auto -me-2"
+                onClick={onClose}
+              />
+            </div>
+            <div
+              className={cn('flex flex-col gap-3 overflow-y-auto px-4 pt-1', footer ? 'pb-3' : 'safe-bottom')}
+            >
+              {children}
+            </div>
+            {footer && (
+              <div className="safe-bottom border-hairline flex shrink-0 flex-col gap-2 border-t px-4 pt-3">
+                {footer}
+              </div>
             )}
-            <div className="flex flex-col gap-3 pb-2">{children}</div>
           </m.div>
         </div>
       )}
@@ -276,15 +418,60 @@ export const TextField = forwardRef<
         ref={ref}
         id={fid}
         className={cn(
-          'border-border bg-surface-2 placeholder:text-muted/60 focus:border-accent h-14 rounded-2xl border px-4 text-lg font-semibold outline-none',
+          'border-hairline bg-surface-2 placeholder:text-muted/60 focus:border-accent focus:ring-accent/15 h-14 rounded-2xl border px-4 text-lg font-semibold transition-[border-color,box-shadow] duration-150 outline-none focus:ring-4 disabled:opacity-50',
           className,
         )}
         {...props}
       />
-      {hint && <span className="text-muted text-xs">{hint}</span>}
+      {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
     </label>
   );
 });
+
+/** first repeat after this long a press, then faster and faster */
+const HOLD_DELAY_MS = 380;
+const HOLD_SLOW_MS = 110;
+const HOLD_FAST_MS = 45;
+
+/**
+ * Press-and-hold auto-repeat for +/− buttons: one step on press, then repeating (accelerating, and
+ * with bigger jumps on long holds) until released or the limit is reached. Keyboard clicks step once.
+ */
+export function useHoldRepeat(stepOnce: (repeat: number) => boolean) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fn = useRef(stepOnce);
+  fn.current = stepOnce;
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => stop, []);
+  const run = (n: number) => {
+    timer.current = setTimeout(
+      () => {
+        if (fn.current(n)) run(n + 1);
+        else stop();
+      },
+      n === 1 ? HOLD_DELAY_MS : n < 8 ? HOLD_SLOW_MS : HOLD_FAST_MS,
+    );
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
+      stop();
+      if (fn.current(0)) run(1);
+    },
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+    onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+    // pointer presses already stepped on pointerdown; keyboard clicks (Enter/Space) have detail 0
+    onClick: (e: ReactMouseEvent) => {
+      if (e.detail === 0) fn.current(0);
+    },
+    onBlur: stop,
+  };
+}
 
 export function Stepper({
   label,
@@ -294,6 +481,7 @@ export function Stepper({
   step = 1,
   onChange,
   format,
+  hint,
 }: {
   label: string;
   value: number;
@@ -302,32 +490,58 @@ export function Stepper({
   step?: number;
   onChange: (v: number) => void;
   format?: (v: number) => string;
+  hint?: string;
 }) {
   const num = useNum();
+  // the parent re-renders asynchronously: keep the latest value here so fast repeats don't skip
+  const current = useRef(value);
+  current.current = value;
+  const move = (dir: 1 | -1) => (repeat: number) => {
+    // long holds take bigger jumps (whole steps, so values stay on the step grid)
+    const mult = repeat > 30 ? 10 : repeat > 15 ? 5 : 1;
+    const next = Math.min(max, Math.max(min, current.current + dir * step * mult));
+    if (next === current.current) return false;
+    current.current = next;
+    onChange(next);
+    return next > min && next < max;
+  };
+  const dec = useHoldRepeat(move(-1));
+  const inc = useHoldRepeat(move(1));
+  const stepBtn = 'bg-surface border-hairline size-12 touch-none rounded-xl border text-text shadow-soft';
   return (
-    <div className="bg-surface-2 flex items-center justify-between gap-3 rounded-2xl p-2 ps-4">
-      <span className="font-semibold">{label}</span>
-      <div className="flex items-center gap-1">
+    <div className="border-hairline bg-surface-2 flex items-center justify-between gap-3 rounded-2xl border p-1.5 ps-4">
+      <span className="flex min-w-0 flex-col">
+        <span className="leading-6 font-semibold">{label}</span>
+        {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
+      </span>
+      <div className="flex shrink-0 items-center gap-1" dir="ltr">
         <Button
           variant="ghost"
           size="icon"
+          className={stepBtn}
           aria-label={`${label} −`}
           disabled={value <= min}
-          onClick={() => onChange(Math.max(min, value - step))}
+          {...dec}
         >
-          −
+          <IconMinus size={20} />
         </Button>
-        <output className="min-w-16 text-center text-lg font-black" aria-live="polite">
+        <output
+          className="tabular min-w-16 px-1 text-center text-lg font-black"
+          aria-live="polite"
+          data-testid="stepper-value"
+          dir="auto"
+        >
           {format ? format(value) : num(value)}
         </output>
         <Button
           variant="ghost"
           size="icon"
+          className={stepBtn}
           aria-label={`${label} +`}
           disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + step))}
+          {...inc}
         >
-          +
+          <IconPlus size={20} />
         </Button>
       </div>
     </div>
@@ -351,25 +565,96 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="bg-surface-2 flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-start"
+      className="border-hairline bg-surface-2 pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-start active:scale-[.99]"
     >
-      <span className="flex flex-col">
-        <span className="font-semibold">{label}</span>
-        {hint && <span className="text-muted text-xs">{hint}</span>}
+      <span className="flex min-w-0 flex-col">
+        <span className="leading-6 font-semibold">{label}</span>
+        {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
       </span>
       <span
         className={cn(
-          'relative h-7 w-12 shrink-0 rounded-full transition',
-          checked ? 'bg-accent' : 'bg-border',
+          'relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200',
+          checked ? 'bg-accent' : 'bg-surface-3 ring-border ring-1 ring-inset',
         )}
       >
         <span
           className={cn(
-            'absolute top-1 size-5 rounded-full bg-white transition-all',
+            'absolute top-1 size-5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/.35)] transition-[inset-inline-start] duration-200 ease-[var(--ease-out)]',
             checked ? 'start-6' : 'start-1',
           )}
         />
       </span>
+    </button>
+  );
+}
+
+/** multi-select chips; with `emptyMeansAll` (default) nothing selected = everything */
+export function ChipSelect({
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+  emptyMeansAll = true,
+}: {
+  label?: string;
+  hint?: string;
+  options: { value: string; label: string }[];
+  value: string[];
+  onChange: (v: string[]) => void;
+  emptyMeansAll?: boolean;
+}) {
+  if (options.length === 0) return null;
+  const on = (v: string) => value.includes(v) || (emptyMeansAll && value.length === 0);
+  const toggle = (v: string) => {
+    const current = emptyMeansAll && value.length === 0 ? options.map((o) => o.value) : value;
+    const next = current.includes(v) ? current.filter((x) => x !== v) : [...current, v];
+    if (next.length === 0 && emptyMeansAll) return;
+    onChange(emptyMeansAll && next.length === options.length ? [] : next);
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && <span className="text-muted text-sm font-bold">{label}</span>}
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <Chip key={o.value} on={on(o.value)} onClick={() => toggle(o.value)}>
+            {o.label}
+          </Chip>
+        ))}
+      </div>
+      {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
+    </div>
+  );
+}
+
+/** a single toggle chip (aria-pressed) */
+export function Chip({
+  on,
+  onClick,
+  children,
+  testId,
+  className,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  testId?: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      data-testid={testId}
+      className={cn(
+        'pressable inline-flex h-12 items-center gap-1.5 rounded-full border px-4 text-sm font-bold',
+        on ? 'border-accent bg-accent/15 text-text' : 'border-hairline bg-surface-2 text-muted',
+        className,
+      )}
+    >
+      {on && <IconCheck size={14} className="text-accent" />}
+      {children}
     </button>
   );
 }
@@ -388,7 +673,11 @@ export function Segmented<V extends string>({
   return (
     <div className="flex flex-col gap-1.5">
       {label && <span className="text-muted text-sm font-bold">{label}</span>}
-      <div className="bg-surface-2 flex gap-1 rounded-2xl p-1" role="radiogroup" aria-label={label}>
+      <div
+        className="border-hairline bg-surface-2 flex gap-1 rounded-2xl border p-1"
+        role="radiogroup"
+        aria-label={label}
+      >
         {options.map((o) => (
           <button
             key={o.value}
@@ -397,8 +686,8 @@ export function Segmented<V extends string>({
             aria-checked={o.value === value}
             onClick={() => onChange(o.value)}
             className={cn(
-              'h-11 flex-1 rounded-xl px-2 text-sm font-bold transition',
-              o.value === value ? 'bg-accent text-accent-ink' : 'text-muted',
+              'min-h-12 flex-1 rounded-xl px-2 text-sm font-bold transition-[background-color,color,box-shadow] duration-200',
+              o.value === value ? 'bg-accent text-accent-ink shadow-soft' : 'text-muted hover:text-text',
             )}
           >
             {o.label}
@@ -443,37 +732,46 @@ export function Timer({
     return () => clearInterval(id);
   }, [endsAt, now, onTick]);
   const sec = Math.ceil(left / 1000);
-  const frac = total > 0 ? Math.min(1, left / (total * 1000)) : 0;
-  const r = size / 2 - 10;
+  // a missing/zero total (older views) falls back to "full ring"
+  const frac = total > 0 ? Math.min(1, left / (total * 1000)) : left > 0 ? 1 : 0;
+  const stroke = Math.max(5, Math.round(size / 18));
+  const r = size / 2 - stroke;
   const c = 2 * Math.PI * r;
   const urgent = sec <= 10;
   const mm = Math.floor(sec / 60);
   const ss = sec % 60;
   return (
     <div
-      className="relative mx-auto grid place-items-center"
+      className="relative mx-auto grid shrink-0 place-items-center"
       style={{ width: size, height: size }}
       role="timer"
       aria-live="off"
     >
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--border)" strokeWidth={10} fill="none" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke="var(--surface-3)"
+          strokeWidth={stroke}
+          fill="none"
+        />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           stroke={urgent ? 'var(--danger)' : 'var(--accent)'}
-          strokeWidth={10}
+          strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - frac)}
-          style={{ transition: 'stroke-dashoffset 200ms linear' }}
+          style={{ transition: 'stroke-dashoffset 200ms linear, stroke 200ms' }}
         />
       </svg>
       <span
         data-testid="timer"
-        className={cn('ltr absolute text-4xl font-black tabular-nums', urgent && 'text-danger')}
+        className={cn('ltr tabular absolute font-black', urgent && 'text-danger')}
         style={{ fontSize: size * 0.22 }}
       >
         {num(mm)}:{num(ss).padStart(2, num(0))}
@@ -528,17 +826,26 @@ export function HoldReveal({
         onContextMenu={(e) => e.preventDefault()}
         className="relative size-full touch-none [transform-style:preserve-3d]"
         animate={{ rotateY: open ? 180 : 0 }}
-        transition={{ duration: 0.25 }}
+        transition={{ duration: 0.25, ease: EASE }}
       >
-        <span className="border-accent/60 bg-surface absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed [backface-visibility:hidden]">
-          {!compact && <span className="text-6xl">👆</span>}
+        <span
+          className={cn(
+            'border-accent/45 bg-surface absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border-2 border-dashed [backface-visibility:hidden]',
+            '[background-image:repeating-linear-gradient(135deg,color-mix(in_oklab,var(--accent)_7%,transparent)_0_12px,transparent_12px_24px)]',
+          )}
+        >
+          {!compact && (
+            <span className="bg-accent/15 text-accent grid size-20 place-items-center rounded-full text-4xl">
+              👆
+            </span>
+          )}
           <span className={compact ? 'text-sm font-black' : 'text-lg font-black'}>
             {compact && '👆 '}
             {label ?? t('common.holdToSee')}
           </span>
           {!compact && <span className="text-muted text-sm">{t('common.releaseToHide')}</span>}
         </span>
-        <span className="border-accent bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border-2 p-4 [backface-visibility:hidden]">
+        <span className="border-accent bg-surface-2 shadow-glow absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border-2 p-4 [backface-visibility:hidden]">
           {open && children}
         </span>
       </m.button>
@@ -552,7 +859,9 @@ export function Handoff({ name, onReady, reason }: { name: string; onReady: () =
   return (
     <div className="animate-pop flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
       <span className="text-muted text-sm font-bold">{t('pp.giveTo')}</span>
-      <Avatar name={name} size={112} />
+      <span className="ring-accent/40 shadow-glow rounded-full ring-4 ring-offset-4 ring-offset-[var(--bg)]">
+        <Avatar name={name} size={112} />
+      </span>
       <h2 className="text-4xl font-black" data-testid="handoff-name">
         {name}
       </h2>
@@ -579,7 +888,7 @@ export function PlayerPicker({
   badge?: (id: string) => ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-2" role="listbox">
+    <div className="stagger grid grid-cols-1 gap-2" role="listbox">
       {players.map((p) => (
         <PlayerChip
           key={p.id}
@@ -589,6 +898,13 @@ export function PlayerPicker({
           muted={disabled?.(p.id)}
           onClick={disabled?.(p.id) ? undefined : () => onChange(p.id)}
           badges={badge?.(p.id)}
+          trailing={
+            value === p.id ? (
+              <span className="bg-accent text-accent-ink grid size-6 place-items-center rounded-full">
+                <IconCheck size={14} />
+              </span>
+            ) : undefined
+          }
         />
       ))}
     </div>

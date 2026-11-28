@@ -3,7 +3,7 @@ import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { useNum, useT } from '@/i18n';
 import { play } from '@/lib/fx';
 import { cn } from '@/ui/cn';
-import { Badge, BigWord, Button, Card, Notice, Stepper, TextField, Timer, Toggle } from '@/ui/kit';
+import { Badge, BigWord, Button, Card, Chip, Notice, Stepper, TextField, Timer, Toggle } from '@/ui/kit';
 import { defaultColumns, type EsmAction, type EsmConfig, type EsmView } from './esmfamil';
 import { TotalsTable } from './shared-ui';
 
@@ -12,6 +12,7 @@ export function EsmFamilSetup({ config, onChange }: SetupProps<EsmConfig>) {
   const num = useNum();
   const all = [...new Set([...defaultColumns(), ...config.columns])];
   const [newCol, setNewCol] = useState('');
+  const pts = config.points ?? { unique: 10, dup: 5, solo: 20 };
   const toggle = (c: string) => {
     const on = config.columns.includes(c);
     const next = on ? config.columns.filter((x) => x !== c) : [...config.columns, c];
@@ -48,21 +49,30 @@ export function EsmFamilSetup({ config, onChange }: SetupProps<EsmConfig>) {
         checked={config.hardLetters}
         onChange={(hardLetters) => onChange({ ...config, hardLetters })}
       />
+      <Toggle
+        label={t('esm.cfg.checkLetter')}
+        hint={t('esm.cfg.checkLetterHint')}
+        checked={config.checkLetter ?? true}
+        onChange={(checkLetter) => onChange({ ...config, checkLetter })}
+      />
+      <span className="text-muted text-sm font-bold">{t('esm.cfg.points')}</span>
+      {(['unique', 'dup', 'solo'] as const).map((k) => (
+        <Stepper
+          key={k}
+          label={t(`esm.cfg.points.${k}`)}
+          value={pts[k]}
+          min={0}
+          max={k === 'solo' ? 100 : 50}
+          step={5}
+          onChange={(v) => onChange({ ...config, points: { ...pts, [k]: v } })}
+        />
+      ))}
       <span className="text-muted text-sm font-bold">{t('esm.cfg.columns')}</span>
       <div className="flex flex-wrap gap-2">
         {all.map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={config.columns.includes(c)}
-            onClick={() => toggle(c)}
-            className={cn(
-              'h-10 rounded-full border px-3 text-sm font-bold',
-              config.columns.includes(c) ? 'border-accent bg-accent/20' : 'border-border text-muted',
-            )}
-          >
+          <Chip key={c} on={config.columns.includes(c)} onClick={() => toggle(c)}>
             {c}
-          </button>
+          </Chip>
         ))}
       </div>
       <form

@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, GameError, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
 import { compactFa } from '@/lib/normalize';
+import { isAway, present, sameIds } from '../away';
 import { META } from '../meta';
 import { makeTeams } from '../word-guess/core';
 import { CodewordsPlay, CodewordsSetup } from './codewords-ui';
+import { boardWords } from './words';
 
 /**
  * «رمزواژه»: 25 words, two teams. Only the two captains see the key card (on their own phones).
@@ -21,6 +22,10 @@ export const cwConfig = z.object({
   manualTeams: z.record(z.string(), z.number().int().min(0).max(1)).default({}),
   /** host's captain choice per team (falls back to a random team member) */
   captains: z.object({ red: z.string().optional(), blue: z.string().optional() }).default({}),
+  /** black cards on the board (revealing one loses the game) */
+  assassins: z.number().int().min(1).max(3).default(1),
+  /** seconds for the captain to give a clue, 0 = no limit (time up = the turn passes) */
+  clueSeconds: z.number().int().min(0).max(600).default(0),
 });
 export type CWConfig = z.infer<typeof cwConfig>;
 
@@ -50,9 +55,13 @@ export interface CWState {
   guessesLeft: number;
   endsAt: number | null;
   turnSeconds: number;
+  /** captain's clue clock (0/undefined = none) */
+  clueSeconds?: number;
   winner: 'red' | 'blue' | null;
   reason: string | null;
   history: { team: 'red' | 'blue'; word: string; count: number }[];
+  /** online players who left or dropped (an away captain is replaced by a teammate) */
+  away?: PlayerId[];
 }
 
 export interface CWView {
@@ -68,6 +77,8 @@ export interface CWView {
   clue: CWState['clue'];
   guessesLeft: number;
   endsAt: number | null;
+  /** full length of the running clock (seconds) */
+  timerTotal: number;
   myTeam: 'red' | 'blue' | null;
   amCaptain: boolean;
   left: { red: number; blue: number };
@@ -87,8 +98,36 @@ function endTurn(s: CWState, now: number) {
   s.phase = 'clue';
   s.clue = null;
   s.guessesLeft = 0;
-  s.endsAt = null;
-  void now;
+  s.endsAt = s.clueSeconds ? now + s.clueSeconds * 1000 : null;
+}
+
+/**
+ * online: an away captain hands the key card to a teammate who is still here; a team with nobody left
+ * to guess (or to give clues) passes its turn to the other team.
+ */
+function awayCW(state: CWState, away: PlayerId[], ctx: { now: number }): CWState {
+  const s = clone(state);
+  s.away = [...away];
+  let moved = false;
+  if (s.phase !== 'over') {
+    for (const team of ['red', 'blue'] as const) {
+      if (!isAway(s, s.captains[team])) continue;
+      const stand = present(s, s.teams[team]).find((p) => p !== s.captains[team]);
+      if (stand) {
+        s.captains[team] = stand;
+        moved = true;
+      }
+    }
+    const t = s.turn;
+    const otherHere = present(s, s.teams[other(t)]).length > 0;
+    const captainHere = !isAway(s, s.captains[t]);
+    const guessersHere = present(s, s.teams[t]).some((p) => p !== s.captains[t]);
+    if (otherHere && ((s.phase === 'clue' && !captainHere) || (s.phase === 'guess' && !guessersHere))) {
+      endTurn(s, ctx.now);
+      moved = true;
+    }
+  }
+  return moved || !sameIds(state.away, away) ? s : state;
 }
 
 export const codewords: GameModule<CWConfig, CWState, CWAction, CWView> = {
@@ -103,11 +142,12 @@ export const codewords: GameModule<CWConfig, CWState, CWAction, CWView> = {
     const captainOf = (team: PlayerId[], wanted?: string) =>
       wanted && team.includes(wanted) ? wanted : rng.pick(team);
     const first: 'red' | 'blue' = rng.chance(0.5) ? 'red' : 'blue';
+    const assassins = cfg.assassins ?? 1;
     const key = rng.shuffle<Color>([
       ...Array<Color>(9).fill(first),
       ...Array<Color>(8).fill(other(first)),
-      ...Array<Color>(7).fill('neutral'),
-      'black',
+      ...Array<Color>(8 - assassins).fill('neutral'),
+      ...Array<Color>(assassins).fill('black'),
     ]);
     return {
       local: opts.local,
@@ -115,15 +155,16 @@ export const codewords: GameModule<CWConfig, CWState, CWAction, CWView> = {
       players,
       teams: { red, blue },
       captains: { red: captainOf(red, cfg.captains.red), blue: captainOf(blue, cfg.captains.blue) },
-      words: rng.sample([...new Set(itemsOf('words', cfg.packs).map((w) => w.word))], 25),
+      words: boardWords(cfg.packs, rng),
       key,
       revealed: Array(25).fill(false),
       turn: first,
       phase: 'clue',
       clue: null,
       guessesLeft: 0,
-      endsAt: null,
+      endsAt: cfg.clueSeconds ? opts.now + cfg.clueSeconds * 1000 : null,
       turnSeconds: cfg.turnSeconds,
+      clueSeconds: cfg.clueSeconds ?? 0,
       winner: null,
       reason: null,
       history: [],
@@ -173,7 +214,8 @@ export const codewords: GameModule<CWConfig, CWState, CWAction, CWView> = {
         endTurn(s, ctx.now);
         return s;
       case '$timeout':
-        if (s.phase !== 'guess') return state;
+        // guessing time up, or the captain ran out of time for a clue: the turn passes
+        if (s.phase === 'over' || !s.endsAt || ctx.now < s.endsAt) return state;
         endTurn(s, ctx.now);
         return s;
     }
@@ -194,6 +236,7 @@ export const codewords: GameModule<CWConfig, CWState, CWAction, CWView> = {
       clue: s.clue,
       guessesLeft: s.guessesLeft,
       endsAt: s.endsAt,
+      timerTotal: s.phase === 'clue' ? (s.clueSeconds ?? 0) : s.turnSeconds,
       myTeam,
       amCaptain,
       left: { red: remaining(s, 'red'), blue: remaining(s, 'blue') },
@@ -219,7 +262,8 @@ export const codewords: GameModule<CWConfig, CWState, CWAction, CWView> = {
     };
   },
   pending: (s) => (s.phase === 'clue' ? [s.captains[s.turn]] : []),
-  deadline: (s) => (s.phase === 'guess' ? s.endsAt : null),
+  away: awayCW,
+  deadline: (s) => (s.phase === 'over' ? null : s.endsAt),
   validate: (_c, n) => (n < 4 ? { k: 'err.minPlayers', p: { n: 4 } } : null),
   screens: { Setup: CodewordsSetup, Play: CodewordsPlay },
 };

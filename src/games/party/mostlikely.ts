@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, type GameModule, type Player, type PlayerId } from '@/core/engine/types';
+import { present, sameIds } from '../away';
 import { META } from '../meta';
 import { MostLikelyPlay, MostLikelySetup } from './mostlikely-ui';
 
@@ -12,6 +13,8 @@ export const mlConfig = z.object({
   /** after each result, show who voted for whom */
   revealVoters: z.boolean().default(false),
   packs: packSelection.default({ builtin: ['mostlikely-fa'], custom: [] }),
+  /** +1 for voting with the majority (off = just for fun, no points) */
+  scoring: z.boolean().default(true),
 });
 export type MLConfig = z.infer<typeof mlConfig>;
 
@@ -19,6 +22,8 @@ export const mlAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('vote'), target: z.string() }),
   z.object({ type: z.literal('reveal') }),
   z.object({ type: z.literal('next') }),
+  /** host: drop this question and go to the next one */
+  z.object({ type: z.literal('skipQ') }),
 ]);
 export type MLAction = z.infer<typeof mlAction>;
 
@@ -34,7 +39,16 @@ export interface MLState {
   tally: Record<PlayerId, number> | null;
   points: Record<PlayerId, number>;
   history: { q: string; top: PlayerId[] }[];
+  /** online players who left or dropped: the vote doesn't wait for them */
+  away?: PlayerId[];
 }
+
+const allVoted = (s: MLState) =>
+  Object.keys(s.votes).length > 0 &&
+  present(
+    s,
+    s.players.map((p) => p.id),
+  ).every((id) => s.votes[id]);
 
 export interface MLView {
   phase: MLState['phase'];
@@ -50,6 +64,7 @@ export interface MLView {
   /** voter → target, only after the result and only when the host enabled it */
   voters: Record<PlayerId, PlayerId> | null;
   points: Record<PlayerId, number>;
+  scoring: boolean;
 }
 
 const hostOk = (s: MLState, a: PlayerId) => s.local || a === s.hostId;
@@ -60,8 +75,9 @@ function doReveal(s: MLState) {
   s.tally = t;
   const max = Math.max(0, ...Object.values(t));
   const top = Object.keys(t).filter((k) => t[k] === max);
-  for (const [voter, target] of Object.entries(s.votes))
-    if (top.includes(target)) s.points[voter] = (s.points[voter] ?? 0) + 1;
+  if (s.cfg.scoring !== false)
+    for (const [voter, target] of Object.entries(s.votes))
+      if (top.includes(target)) s.points[voter] = (s.points[voter] ?? 0) + 1;
   s.history.push({ q: s.questions[s.index]!, top });
   s.phase = 'reveal';
 }
@@ -99,14 +115,15 @@ export const mostLikely: GameModule<MLConfig, MLState, MLAction, MLView> = {
           return state;
         if (!s.cfg.allowSelf && action.target === actor) return state;
         s.votes[actor] = action.target;
-        if (s.players.every((p) => s.votes[p.id])) doReveal(s);
+        if (allVoted(s)) doReveal(s);
         return s;
       case 'reveal':
         if (s.phase !== 'vote' || !hostOk(s, actor) || Object.keys(s.votes).length === 0) return state;
         doReveal(s);
         return s;
       case 'next':
-        if (s.phase !== 'reveal' || !hostOk(s, actor)) return state;
+      case 'skipQ':
+        if (s.phase !== (action.type === 'next' ? 'reveal' : 'vote') || !hostOk(s, actor)) return state;
         s.votes = {};
         s.tally = null;
         s.index++;
@@ -133,6 +150,7 @@ export const mostLikely: GameModule<MLConfig, MLState, MLAction, MLView> = {
       voters: s.phase === 'reveal' && s.cfg.revealVoters ? s.votes : null,
       top,
       points: s.points,
+      scoring: s.cfg.scoring !== false,
     };
   },
   result(s) {
@@ -152,6 +170,13 @@ export const mostLikely: GameModule<MLConfig, MLState, MLAction, MLView> = {
     };
   },
   pending: (s) => (s.phase === 'vote' ? s.players.map((p) => p.id).filter((id) => !s.votes[id]) : []),
+  away(state, away) {
+    const s = clone(state);
+    s.away = [...away];
+    const moved = s.phase === 'vote' && allVoted(s);
+    if (moved) doReveal(s);
+    return moved || !sameIds(state.away, away) ? s : state;
+  },
   validate: (_c, n) => (n < 3 ? { k: 'err.minPlayers', p: { n: 3 } } : null),
   screens: { Setup: MostLikelySetup, Play: MostLikelyPlay },
 };

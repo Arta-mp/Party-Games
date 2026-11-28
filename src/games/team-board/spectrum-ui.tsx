@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { PackPicker } from '@/custom/PackPicker';
 import { useNum, useT } from '@/i18n';
-import { Badge, Button, Card, Notice, Segmented, Stepper, TextField } from '@/ui/kit';
+import { Badge, Button, Card, Notice, Segmented, Stepper, TextField, Toggle } from '@/ui/kit';
 import type { SpecAction, SpecConfig, SpecView } from './spectrum';
 
 const BEST_KEY = 'pg:spectrum-best';
@@ -51,6 +51,23 @@ export function SpectrumSetup({ config, onChange }: SetupProps<SpecConfig>) {
         max={30}
         onChange={(maxRounds) => onChange({ ...config, maxRounds })}
       />
+      <Segmented
+        label={t('spec.cfg.zones')}
+        value={config.zones ?? 'normal'}
+        onChange={(zones) => onChange({ ...config, zones })}
+        options={(['wide', 'normal', 'narrow'] as const).map((z) => ({
+          value: z,
+          label: t(`spec.zones.${z}`),
+        }))}
+      />
+      {config.mode === 'teams' && (
+        <Toggle
+          label={t('spec.cfg.counter')}
+          hint={t('spec.cfg.counterHint')}
+          checked={config.counterBet ?? true}
+          onChange={(counterBet) => onChange({ ...config, counterBet })}
+        />
+      )}
       <PackPicker
         kind="spectrums"
         value={config.packs}
@@ -82,23 +99,23 @@ function Dial({
         className="from-team-b/70 via-surface-2 to-team-a/70 relative h-16 overflow-hidden rounded-2xl bg-gradient-to-r"
         data-testid="dial"
       >
-        {view.target != null && (
-          <>
-            <span
-              className="bg-brand/25 absolute inset-y-0"
-              style={{ left: `${view.target - 20}%`, width: '40%' }}
-            />
-            <span
-              className="bg-brand/40 absolute inset-y-0"
-              style={{ left: `${view.target - 12}%`, width: '24%' }}
-            />
-            <span
-              className="bg-brand absolute inset-y-0"
-              style={{ left: `${view.target - 4}%`, width: '8%' }}
-              data-testid="target"
-            />
-          </>
-        )}
+        {view.target != null &&
+          [...(view.zones ?? [4, 12, 20])]
+            .reverse()
+            .map((w, i) => (
+              <span
+                key={w}
+                className={
+                  i === 0
+                    ? 'bg-brand/25 absolute inset-y-0'
+                    : i === 1
+                      ? 'bg-brand/40 absolute inset-y-0'
+                      : 'bg-brand absolute inset-y-0'
+                }
+                style={{ left: `${view.target! - w}%`, width: `${w * 2}%` }}
+                data-testid={i === 2 ? 'target' : undefined}
+              />
+            ))}
         <span
           className="absolute inset-y-0 w-1.5 -translate-x-1/2 bg-white shadow"
           style={{ left: `${value}%` }}

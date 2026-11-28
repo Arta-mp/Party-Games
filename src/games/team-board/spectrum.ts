@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { itemsOf } from '@/content/builtin';
 import { packSelection } from '@/content/schema';
 import { clone, type GameModule, type GameResult, type Player, type PlayerId } from '@/core/engine/types';
+import { isAway, present, sameIds } from '../away';
 import { makeTeams } from '../word-guess/core';
 import { META } from '../meta';
 import { SpectrumPlay, SpectrumSetup } from './spectrum-ui';
@@ -16,8 +17,19 @@ export const specConfig = z.object({
   target: z.number().int().min(3).max(20).default(10),
   maxRounds: z.number().int().min(2).max(30).default(12),
   packs: packSelection.default({ builtin: ['spectrums-fa'], custom: [] }),
+  /** how wide the scoring bands are around the target */
+  zones: z.enum(['wide', 'normal', 'narrow']).default('normal'),
+  /** teams: the other team bets left/right for +1 */
+  counterBet: z.boolean().default(true),
 });
 export type SpecConfig = z.infer<typeof specConfig>;
+
+/** distance limits for 4 / 3 / 2 points */
+export const ZONES: Record<SpecConfig['zones'], [number, number, number]> = {
+  wide: [6, 16, 26],
+  normal: [4, 12, 20],
+  narrow: [3, 8, 14],
+};
 
 export const specAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('clue'), text: z.string().trim().min(1).max(60) }),
@@ -43,6 +55,8 @@ export interface SpecState {
   phase: 'clue' | 'dial' | 'counter' | 'reveal' | 'over';
   scores: number[];
   last: { points: number; counterOk: boolean } | null;
+  /** online players who left or dropped: an away psychic's round goes to the next one */
+  away?: PlayerId[];
 }
 
 export interface SpecView {
@@ -64,11 +78,26 @@ export interface SpecView {
   myTeam: number;
   last: SpecState['last'];
   local: boolean;
+  /** scoring band limits (4 / 3 / 2 points) */
+  zones: [number, number, number];
+  counterBet: boolean;
 }
 
-export function pointsFor(dial: number, target: number): number {
+export function pointsFor(dial: number, target: number, zones: SpecConfig['zones'] = 'normal'): number {
   const d = Math.abs(dial - target);
-  return d <= 4 ? 4 : d <= 12 ? 3 : d <= 20 ? 2 : 0;
+  const [a, b, c] = ZONES[zones] ?? ZONES.normal;
+  return d <= a ? 4 : d <= b ? 3 : d <= c ? 2 : 0;
+}
+
+const points = (s: SpecState) => pointsFor(s.dial, s.target, s.cfg.zones);
+
+/** teams without a counter-bet (or nobody left to make it): score the dial straight away */
+function scoreNoCounter(s: SpecState) {
+  const a = active(s);
+  const pts = points(s);
+  s.scores[a]! += pts;
+  s.last = { points: pts, counterOk: false };
+  s.phase = s.cfg.mode === 'teams' && s.scores.some((x) => x >= s.cfg.target) ? 'over' : 'reveal';
 }
 
 const active = (s: SpecState) => s.round % s.teams.length;
@@ -77,6 +106,47 @@ const psychicOf = (s: SpecState) => {
   return team[Math.floor(s.round / s.teams.length) % team.length]!;
 };
 const teamOf = (s: SpecState, p: PlayerId) => s.teams.findIndex((t) => t.includes(p));
+
+function nextRound(s: SpecState, rng: { int(a: number, b: number): number }) {
+  s.round++;
+  if (s.round >= s.cfg.maxRounds) {
+    s.phase = 'over';
+    return;
+  }
+  s.target = rng.int(5, 95);
+  s.dial = 50;
+  s.clue = null;
+  s.counter = null;
+  s.phase = 'clue';
+}
+
+/** score the dial (coop / no counter-bet) or open the counter-bet (teams) */
+function lockDial(s: SpecState) {
+  if (s.cfg.mode === 'coop' || s.cfg.counterBet === false) return scoreNoCounter(s);
+  s.phase = 'counter';
+}
+
+/** online: skip an away psychic, lock the dial / skip the counter-bet when the whole team is away */
+function awaySpec(state: SpecState, away: PlayerId[], ctx: { rng: { int(a: number, b: number): number } }) {
+  const s = clone(state);
+  s.away = [...away];
+  let moved = false;
+  const a = active(s);
+  if (s.phase === 'dial' && present(s, s.teams[a]!).filter((p) => p !== psychicOf(s)).length === 0) {
+    lockDial(s);
+    moved = true;
+  }
+  if (s.phase === 'counter' && present(s, s.teams[1 - a] ?? []).length === 0) {
+    // nobody to bet against: score without a counter-bet
+    scoreNoCounter(s);
+    moved = true;
+  }
+  for (let i = 0; s.phase === 'clue' && isAway(s, psychicOf(s)) && i < s.cfg.maxRounds; i++) {
+    nextRound(s, ctx.rng);
+    moved = true;
+  }
+  return moved || !sameIds(state.away, away) ? s : state;
+}
 
 export const spectrum: GameModule<SpecConfig, SpecState, SpecAction, SpecView> = {
   id: 'board.spectrum',
@@ -119,22 +189,14 @@ export const spectrum: GameModule<SpecConfig, SpecState, SpecAction, SpecView> =
         return s;
       case 'lock': {
         if (s.phase !== 'dial' || !onTeam) return state;
-        if (s.cfg.mode === 'coop') {
-          // no opposing team: score straight away
-          const pts = pointsFor(s.dial, s.target);
-          s.scores[0]! += pts;
-          s.last = { points: pts, counterOk: false };
-          s.phase = 'reveal';
-          return s;
-        }
-        s.phase = 'counter';
+        lockDial(s);
         return s;
       }
       case 'counter': {
         if (s.phase !== 'counter' || !(s.local || (teamOf(s, actor) >= 0 && teamOf(s, actor) !== a)))
           return state;
         s.counter = action.side;
-        const pts = pointsFor(s.dial, s.target);
+        const pts = points(s);
         const counterOk = pts < 4 && (action.side === 'left' ? s.target < s.dial : s.target > s.dial);
         s.scores[a]! += pts;
         if (counterOk) s.scores[1 - a]! += 1;
@@ -144,16 +206,7 @@ export const spectrum: GameModule<SpecConfig, SpecState, SpecAction, SpecView> =
       }
       case 'next':
         if (s.phase !== 'reveal' || !(s.local || actor === s.hostId || actor === psychicOf(s))) return state;
-        s.round++;
-        if (s.round >= s.cfg.maxRounds) {
-          s.phase = 'over';
-          return s;
-        }
-        s.target = ctx.rng.int(5, 95);
-        s.dial = 50;
-        s.clue = null;
-        s.counter = null;
-        s.phase = 'clue';
+        nextRound(s, ctx.rng);
         return s;
       default:
         return state;
@@ -181,6 +234,8 @@ export const spectrum: GameModule<SpecConfig, SpecState, SpecAction, SpecView> =
       myTeam: viewer === 'public' ? -1 : teamOf(s, viewer),
       last: s.last,
       local: s.local,
+      zones: ZONES[s.cfg.zones] ?? ZONES.normal,
+      counterBet: s.cfg.mode === 'teams' && s.cfg.counterBet !== false,
     };
   },
   result(s): GameResult | null {
@@ -203,6 +258,11 @@ export const spectrum: GameModule<SpecConfig, SpecState, SpecAction, SpecView> =
     };
   },
   pending: (s) => (s.phase === 'clue' ? [psychicOf(s)] : []),
-  validate: (_c, n) => (n < 3 ? { k: 'err.minPlayers', p: { n: 3 } } : null),
+  away: awaySpec,
+  // teams: each team needs a psychic and someone to turn the dial
+  validate: (c, n) => {
+    const min = c.mode === 'teams' ? 4 : 3;
+    return n < min ? { k: 'err.minPlayers', p: { n: min } } : null;
+  },
   screens: { Setup: SpectrumSetup, Play: SpectrumPlay },
 };

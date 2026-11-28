@@ -5,9 +5,40 @@ import { HOST_GRACE_MS } from '@/core/lobby/client';
 import { META, type GameId } from '@/games/meta';
 import { useNum, useT } from '@/i18n';
 import { useTicker } from '@/lib/hooks';
-import { Badge, Button, Card, Notice, PlayerChip, Screen, SectionTitle, Sheet, Toggle } from '@/ui/kit';
+import {
+  IconBan,
+  IconCheck,
+  IconCopy,
+  IconCrown,
+  IconDoor,
+  IconGamepad,
+  IconHelp,
+  IconLock,
+  IconPlay,
+  IconQr,
+  IconRepeat,
+  IconSettings,
+  IconShare,
+  IconSliders,
+  IconStop,
+  IconWifiOff,
+} from '@/ui/icons';
+import {
+  Badge,
+  Button,
+  Card,
+  IconButton,
+  ListRow,
+  Notice,
+  PlayerChip,
+  Screen,
+  SectionTitle,
+  Sheet,
+  StatusDot,
+  Toggle,
+} from '@/ui/kit';
 import { useOnline } from '../online';
-import { GameConfigSheet, GamePicker } from '../components/GamePicker';
+import { GameCard, GameConfigSheet, GamePicker } from '../components/GamePicker';
 import { HowTo } from '../components/HowTo';
 import { Qr } from '../components/Qr';
 import { Awards, ResultsView, Scoreboard } from '../components/Results';
@@ -40,12 +71,18 @@ export function LobbyPage() {
   const [playerMenu, setPlayerMenu] = useState<string | null>(null);
   const [how, setHow] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
+  const [showQr, setShowQr] = useState(true);
   const [since] = useState(() => Date.now());
 
   useEffect(() => {
     if (store.code !== code) void store.resume(code);
   }, [code, store]);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(id);
+  }, [copied]);
 
   const lobby = state?.lobby ?? null;
   const me = state?.playerId ?? null;
@@ -66,8 +103,10 @@ export function LobbyPage() {
   ) {
     return (
       <Screen title={t('app.name')}>
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <span className="text-6xl">🚪</span>
+        <div className="animate-pop flex flex-1 flex-col items-center justify-center gap-5 text-center">
+          <span className="bg-danger/12 text-danger grid size-24 place-items-center rounded-3xl">
+            <IconDoor size={44} />
+          </span>
           <h2 className="text-2xl font-black" data-testid="denied">
             {t(`lobby.denied.${state.status}`)}
           </h2>
@@ -83,13 +122,17 @@ export function LobbyPage() {
     const slow = Date.now() - since > 12_000;
     return (
       <Screen title={t('lobby.connecting')} onBack={leave}>
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <div className="border-border border-t-accent size-12 animate-spin rounded-full border-4" />
-          <p className="ltr text-4xl font-black tracking-[0.3em]">{code}</p>
-          <p className="text-muted">{t('lobby.connectingHint', { via: store.transportKind ?? '' })}</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+          <div className="relative grid size-24 place-items-center">
+            <div className="border-surface-3 border-t-brand absolute inset-0 animate-spin rounded-full border-4" />
+            <span className="ltr text-brand text-sm font-black tracking-widest">{code}</span>
+          </div>
+          <p className="text-muted max-w-xs leading-7">
+            {t('lobby.connectingHint', { via: store.transportKind ?? '' })}
+          </p>
           {slow && <Notice tone="info">{t('lobby.connectTroubleshoot')}</Notice>}
           <Button variant="secondary" onClick={() => nav('/settings')}>
-            ⚙️ {t('settings.network')}
+            <IconSettings size={18} /> {t('settings.network')}
           </Button>
         </div>
       </Screen>
@@ -98,7 +141,7 @@ export function LobbyPage() {
 
   const players = lobby.players.map((p) => ({ id: p.id, name: p.name }));
   const gameMeta = lobby.game ? META[lobby.game.id as GameId] : null;
-  const family = lobby.status === 'playing' && gameMeta ? gameMeta.family : gameMeta?.family;
+  const family = gameMeta?.family;
   const connected = lobby.players.filter((p) => p.connected).length;
   const startState = canStart(lobby);
   const meP = lobby.players.find((p) => p.id === me);
@@ -121,31 +164,36 @@ export function LobbyPage() {
 
   // ------------------------------------------------------------------ in game
   if (lobby.status === 'playing') {
+    const offline = lobby.players.filter((p) => !p.connected && p.id !== me);
     return (
       <Screen
         family={family}
-        title={gameMeta ? `${gameMeta.emoji} ${t(`game.${gameMeta.id}.name`)}` : ''}
+        title={
+          gameMeta ? (
+            <span className="flex items-center gap-2">
+              <span aria-hidden>{gameMeta.emoji}</span>
+              <span className="truncate">{t(`game.${gameMeta.id}.name`)}</span>
+            </span>
+          ) : (
+            ''
+          )
+        }
         headerEnd={
           <>
-            <Button variant="ghost" size="icon" onClick={() => setHow(true)} aria-label={t('how.title')}>
-              ❓
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
+            <IconButton label={t('how.title')} icon={IconHelp} onClick={() => setHow(true)} />
+            <IconButton
+              label={t('lobby.leaveGame')}
+              icon={IconDoor}
               onClick={() => setLeaving(true)}
-              aria-label={t('lobby.leaveGame')}
               data-testid="leave-game"
-            >
-              🚪
-            </Button>
+            />
           </>
         }
         footer={
           lobby.result && isHost ? (
             <div className="grid grid-cols-2 gap-2">
               <Button size="lg" onClick={() => store.lobbyAction({ type: 'next' })} data-testid="next-round">
-                🔁 {t('results.next')}
+                <IconRepeat size={20} /> {t('results.next')}
               </Button>
               <Button
                 variant="secondary"
@@ -163,6 +211,15 @@ export function LobbyPage() {
       >
         {hostLost}
         {lobby.notice === 'hostHandedOver' && notice}
+        {!lobby.result && offline.length > 0 && (
+          <div
+            className="border-hairline bg-surface-2/70 text-muted flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs leading-6"
+            data-testid="away-banner"
+          >
+            <IconWifiOff size={16} className="shrink-0" />
+            {t('lobby.awaySkipped', { names: offline.map((p) => p.name).join('، ') })}
+          </div>
+        )}
         {lobby.result ? (
           <ResultsView result={lobby.result} players={players} me={me} session={lobby} />
         ) : module && me ? (
@@ -175,6 +232,7 @@ export function LobbyPage() {
             dispatch={(a) => store.gameAction(a)}
             now={store.now}
             lastError={state.lastError}
+            errorAt={state.errorAt}
           />
         ) : (
           <Notice>{t('common.loading')}</Notice>
@@ -185,18 +243,26 @@ export function LobbyPage() {
             onClick={() => store.lobbyAction({ type: 'toLobby' })}
             className="text-danger mt-4"
           >
-            ⏹ {t('lobby.stopGame')}
+            <IconStop size={18} /> {t('lobby.stopGame')}
           </Button>
         )}
         {gameMeta && <HowTo gameId={gameMeta.id} open={how} onClose={() => setHow(false)} />}
-        <Sheet open={leaving} onClose={() => setLeaving(false)} title={t('lobby.leaveGame')}>
-          <p className="text-muted">{isHost ? t('lobby.leaveHostHint') : t('lobby.leaveHint')}</p>
-          <Button variant="danger" size="lg" onClick={leave} data-testid="confirm-leave">
-            🚪 {t('lobby.leaveGame')}
-          </Button>
-          <Button variant="secondary" onClick={() => setLeaving(false)}>
-            {t('common.cancel')}
-          </Button>
+        <Sheet
+          open={leaving}
+          onClose={() => setLeaving(false)}
+          title={t('lobby.leaveGame')}
+          footer={
+            <>
+              <Button variant="danger" size="lg" block onClick={leave} data-testid="confirm-leave">
+                <IconDoor size={20} /> {t('lobby.leaveGame')}
+              </Button>
+              <Button variant="secondary" block onClick={() => setLeaving(false)}>
+                {t('common.cancel')}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-muted leading-7">{isHost ? t('lobby.leaveHostHint') : t('lobby.leaveHint')}</p>
         </Sheet>
       </Screen>
     );
@@ -214,10 +280,18 @@ export function LobbyPage() {
         });
       else {
         await navigator.clipboard.writeText(url);
-        setCopied(true);
+        setCopied('link');
       }
     } catch {
       /* cancelled */
+    }
+  };
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(lobby.code);
+      setCopied('code');
+    } catch {
+      /* clipboard blocked */
     }
   };
 
@@ -237,11 +311,15 @@ export function LobbyPage() {
             onClick={() => store.lobbyAction({ type: 'start' })}
             data-testid="start-game"
           >
-            {startState === 'no-game'
-              ? t('lobby.pickFirst')
-              : startState === 'not-ready'
-                ? t('lobby.waitReady')
-                : `▶ ${t('lobby.start')}`}
+            {startState === 'no-game' ? (
+              t('lobby.pickFirst')
+            ) : startState === 'not-ready' ? (
+              t('lobby.waitReady')
+            ) : (
+              <>
+                <IconPlay size={22} /> {t('lobby.start')}
+              </>
+            )}
           </Button>
         ) : (
           <Button
@@ -251,7 +329,13 @@ export function LobbyPage() {
             onClick={() => store.lobbyAction({ type: 'ready', ready: !meP?.ready })}
             data-testid="ready"
           >
-            {meP?.ready ? `✅ ${t('lobby.imReady')}` : t('lobby.ready')}
+            {meP?.ready ? (
+              <>
+                <IconCheck size={22} /> {t('lobby.imReady')}
+              </>
+            ) : (
+              t('lobby.ready')
+            )}
           </Button>
         )
       }
@@ -259,43 +343,99 @@ export function LobbyPage() {
       {hostLost}
       {notice}
       {state.lastError && <Notice tone="danger">{t(`err.${state.lastError}`)}</Notice>}
-      <Card className="flex flex-col items-center gap-3 text-center">
-        <span className="text-muted text-sm">{t('lobby.code')}</span>
-        <span className="ltr text-accent text-5xl font-black tracking-[0.3em]" data-testid="lobby-code">
+
+      <Card className="animate-pop flex flex-col items-center gap-3 overflow-hidden text-center">
+        <span className="text-muted text-sm font-bold">{t('lobby.code')}</span>
+        <button
+          type="button"
+          onClick={copyCode}
+          className="pressable ltr text-accent rounded-2xl px-3 text-5xl font-black tracking-[0.3em]"
+          aria-label={t('lobby.copyCode')}
+          data-testid="lobby-code"
+        >
           {lobby.code}
+        </button>
+        <span className="text-muted -mt-1 flex h-5 items-center gap-1 text-xs" aria-live="polite">
+          {copied === 'code' ? (
+            <>
+              <IconCheck size={14} className="text-success" /> {t('lobby.copied')}
+            </>
+          ) : (
+            <>
+              <IconCopy size={14} /> {t('lobby.tapToCopy')}
+            </>
+          )}
         </span>
-        <Qr text={inviteLink(lobby.code)} />
-        <Button variant="secondary" onClick={share} data-testid="share">
-          🔗 {copied ? t('lobby.copied') : t('lobby.share')}
-        </Button>
+        {showQr && (
+          <div className="animate-pop">
+            <Qr text={inviteLink(lobby.code)} size={168} />
+          </div>
+        )}
+        <div className="grid w-full grid-cols-[1fr_auto] gap-2">
+          <Button variant="secondary" onClick={share} data-testid="share">
+            <IconShare size={18} /> {copied === 'link' ? t('lobby.copied') : t('lobby.share')}
+          </Button>
+          <IconButton
+            variant="secondary"
+            label={showQr ? t('lobby.hideQr') : t('lobby.showQr')}
+            icon={IconQr}
+            aria-pressed={showQr}
+            onClick={() => setShowQr(!showQr)}
+          />
+        </div>
       </Card>
 
-      <SectionTitle>
+      <SectionTitle
+        action={
+          lobby.locked ? (
+            <Badge>
+              <IconLock size={12} /> {t('lobby.locked')}
+            </Badge>
+          ) : undefined
+        }
+      >
         {t('lobby.players', { n: connected })}
-        {lobby.locked && <Badge className="ms-2">🔒 {t('lobby.locked')}</Badge>}
       </SectionTitle>
-      <div className="flex flex-col gap-2" data-testid="player-list">
-        {lobby.players.map((p) => (
-          <PlayerChip
-            key={p.id}
-            name={p.name}
-            muted={!p.connected}
-            testId={`player-${p.name}`}
-            onClick={isHost && p.id !== me ? () => setPlayerMenu(p.id) : undefined}
-            badges={
-              <span className="flex items-center gap-1">
-                {p.id === lobby.hostId && <Badge>👑 {t('lobby.host')}</Badge>}
-                {p.id === me && <Badge>{t('lobby.you')}</Badge>}
-                {!p.connected && <Badge>📴</Badge>}
-              </span>
-            }
-            trailing={
-              <span aria-label={p.ready ? 'ready' : 'not ready'}>
-                {p.id === lobby.hostId || p.ready ? '✅' : '⏳'}
-              </span>
-            }
-          />
-        ))}
+      <div className="stagger flex flex-col gap-2" data-testid="player-list">
+        {lobby.players.map((p) => {
+          const ready = p.id === lobby.hostId || p.ready;
+          return (
+            <PlayerChip
+              key={p.id}
+              name={p.name}
+              muted={!p.connected}
+              testId={`player-${p.name}`}
+              onClick={isHost && p.id !== me ? () => setPlayerMenu(p.id) : undefined}
+              badges={
+                <span className="flex items-center gap-1">
+                  {p.id === lobby.hostId && (
+                    <Badge className="text-brand">
+                      <IconCrown size={12} /> {t('lobby.host')}
+                    </Badge>
+                  )}
+                  {p.id === me && <Badge>{t('lobby.you')}</Badge>}
+                  {!p.connected && (
+                    <Badge>
+                      <IconWifiOff size={12} />
+                    </Badge>
+                  )}
+                </span>
+              }
+              trailing={
+                <StatusDot
+                  tone={!p.connected ? 'off' : ready ? 'ok' : 'wait'}
+                  label={
+                    !p.connected
+                      ? t('lobby.statusOffline')
+                      : ready
+                        ? t('lobby.statusReady')
+                        : t('lobby.statusWaiting')
+                  }
+                />
+              }
+            />
+          );
+        })}
       </div>
       {isHost && (
         <Toggle
@@ -308,33 +448,38 @@ export function LobbyPage() {
 
       <SectionTitle>{t('lobby.game')}</SectionTitle>
       {gameMeta ? (
-        <Card className="flex items-center gap-3" data-family={gameMeta.family}>
-          <span className="text-3xl">{gameMeta.emoji}</span>
-          <div className="flex-1">
-            <b className="text-accent" data-testid="selected-game">
-              {t(`game.${gameMeta.id}.name`)}
-            </b>
-            <p className="text-muted text-xs">
-              {t('how.players', { min: gameMeta.minPlayers, max: gameMeta.maxPlayers })}
-            </p>
+        <div className="flex flex-col gap-2" data-family={gameMeta.family}>
+          <div data-testid="selected-game" className="sr-only">
+            {t(`game.${gameMeta.id}.name`)}
           </div>
-          <Button variant="ghost" size="icon" onClick={() => setHow(true)} aria-label={t('how.title')}>
-            ❓
-          </Button>
-          {isHost && (
-            <Button variant="secondary" size="sm" onClick={() => setConfigFor(gameMeta.id)}>
-              ⚙️
+          <GameCard
+            meta={gameMeta}
+            selected
+            testId="selected-game-card"
+            onClick={isHost ? () => setConfigFor(gameMeta.id) : () => setHow(true)}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => setHow(true)}>
+              <IconHelp size={18} /> {t('how.short')}
             </Button>
-          )}
-        </Card>
+            {isHost ? (
+              <Button variant="secondary" onClick={() => setConfigFor(gameMeta.id)}>
+                <IconSliders size={18} /> {t('lobby.configure')}
+              </Button>
+            ) : (
+              <span />
+            )}
+          </div>
+        </div>
       ) : (
-        <Card className="text-muted text-center">
+        <Card className="text-muted flex flex-col items-center gap-2 py-6 text-center">
+          <IconGamepad size={32} className="text-accent" />
           {isHost ? t('lobby.pickHint') : t('lobby.hostPicking')}
         </Card>
       )}
       {isHost && (
         <Button variant="outline" onClick={() => setPicker(true)} data-testid="pick-game">
-          🎮 {gameMeta ? t('lobby.changeGame') : t('lobby.pickGame')}
+          <IconGamepad size={20} /> {gameMeta ? t('lobby.changeGame') : t('lobby.pickGame')}
         </Button>
       )}
 
@@ -372,26 +517,26 @@ export function LobbyPage() {
       <Sheet open={!!menuPlayer} onClose={() => setPlayerMenu(null)} title={menuPlayer?.name}>
         {menuPlayer && (
           <>
-            <Button
-              variant="secondary"
-              disabled={!menuPlayer.connected}
+            <ListRow
+              icon={IconCrown}
+              label={t('lobby.makeHost')}
+              hint={menuPlayer.connected ? t('lobby.makeHostHint') : t('lobby.statusOffline')}
               onClick={() => {
+                if (!menuPlayer.connected) return;
                 store.lobbyAction({ type: 'transfer', id: menuPlayer.id });
                 setPlayerMenu(null);
               }}
-            >
-              👑 {t('lobby.makeHost')}
-            </Button>
-            <Button
-              variant="danger"
+            />
+            <ListRow
+              icon={IconBan}
+              danger
+              label={t('lobby.kick')}
               onClick={() => {
                 store.lobbyAction({ type: 'kick', id: menuPlayer.id });
                 setPlayerMenu(null);
               }}
-              data-testid="kick"
-            >
-              🚫 {t('lobby.kick')}
-            </Button>
+              testId="kick"
+            />
           </>
         )}
       </Sheet>

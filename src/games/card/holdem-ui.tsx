@@ -52,6 +52,27 @@ export function HoldemSetup({ config, onChange }: SetupProps<HoldemConfig>) {
         format={(v) => (v === 0 ? t('poker.cfg.never') : t('poker.cfg.everyN', { n: num(v) }))}
         onChange={(blindLevelHands) => set({ blindLevelHands })}
       />
+      {config.blindLevelHands > 0 && (
+        <Segmented
+          label={t('poker.cfg.growth')}
+          value={config.blindGrowth ?? 'double'}
+          onChange={(blindGrowth) => set({ blindGrowth })}
+          options={(['double', 'half', 'linear'] as const).map((g) => ({
+            value: g,
+            label: t(`poker.growth.${g}`),
+          }))}
+        />
+      )}
+      <Stepper
+        label={t('poker.cfg.ante')}
+        hint={t('poker.cfg.anteHint')}
+        value={config.ante ?? 0}
+        min={0}
+        max={Math.max(0, Math.floor(config.startingStack / 20))}
+        step={config.smallBlind >= 10 ? 5 : 1}
+        format={(v) => (v === 0 ? t('poker.cfg.noAnte') : num(v))}
+        onChange={(ante) => set({ ante })}
+      />
       <Stepper
         label={t('poker.cfg.clock')}
         value={config.actionSeconds}
@@ -176,6 +197,7 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
         <span className="rounded-full bg-black/30 px-2 py-1">{t('poker.handN', { n: view.hand })}</span>
         <span className="rounded-full bg-black/30 px-2 py-1">
           {t('poker.blindsLabel', { sb: view.sb, bb: view.bb })}
+          {view.ante > 0 && ` · ${t('poker.anteLabel', { n: view.ante })}`}
           {view.nextLevelIn != null && ` · ${t('poker.levelIn', { n: view.nextLevelIn })}`}
         </span>
       </div>

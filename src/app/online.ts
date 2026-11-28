@@ -171,6 +171,17 @@ export const useOnline = create<OnlineStore>((set, get) => {
           c?.close();
           t?.leave();
         });
+      } else if (client && get().role === 'client') {
+        // tell the host we're gone for good (the game skips our turns at once), then disconnect
+        const [c, t] = [client, transport];
+        client = null;
+        transport = null;
+        moduleFor = null;
+        c.lobbyAction({ type: 'leave' });
+        setTimeout(() => {
+          c.close();
+          t?.leave();
+        }, 400);
       }
       teardown();
       if (code) removeKey(hostKey(code));

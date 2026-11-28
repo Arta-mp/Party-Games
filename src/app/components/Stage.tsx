@@ -3,6 +3,7 @@ import type { AnyGameModule, Player, PlayerId } from '@/core/engine/types';
 import { useT } from '@/i18n';
 import { play } from '@/lib/fx';
 import { useWakeLock } from '@/lib/hooks';
+import { IconEye } from '@/ui/icons';
 import { Button, Handoff, Notice, PlayerPicker, Sheet } from '@/ui/kit';
 import { useLocal } from '../local';
 
@@ -60,7 +61,10 @@ export function LocalStage() {
   if (privateFor) {
     return (
       <div className="flex flex-col gap-3" data-testid="private-view">
-        <Notice>{t('pp.onlyYou', { name: name(privateFor) })}</Notice>
+        <div className="border-accent/30 bg-accent/10 flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-bold">
+          <IconEye size={18} className="text-accent" />
+          {t('pp.onlyYou', { name: name(privateFor) })}
+        </div>
         <Play
           key={privateFor}
           view={runner.viewFor(privateFor) as never}
@@ -102,21 +106,29 @@ export function LocalStage() {
       />
       {error && <Notice tone="danger">{t(`err.${error}`)}</Notice>}
       <Button variant="ghost" onClick={() => setPeekOpen(true)} data-testid="peek">
-        👁️ {t('pp.peek')}
+        <IconEye size={18} /> {t('pp.peek')}
       </Button>
-      <Sheet open={peekOpen} onClose={() => setPeekOpen(false)} title={t('pp.peekTitle')}>
+      <Sheet
+        open={peekOpen}
+        onClose={() => setPeekOpen(false)}
+        title={t('pp.peekTitle')}
+        footer={
+          <Button
+            size="lg"
+            block
+            disabled={!peekPick}
+            onClick={() => {
+              setPeek(peekPick);
+              setConfirmed(null);
+              setPeekOpen(false);
+              setPeekPick(null);
+            }}
+          >
+            {t('common.confirm')}
+          </Button>
+        }
+      >
         <PlayerPicker players={players} value={peekPick} onChange={setPeekPick} />
-        <Button
-          disabled={!peekPick}
-          onClick={() => {
-            setPeek(peekPick);
-            setConfirmed(null);
-            setPeekOpen(false);
-            setPeekPick(null);
-          }}
-        >
-          {t('common.confirm')}
-        </Button>
       </Sheet>
     </div>
   );
@@ -132,6 +144,7 @@ export function OnlineStage({
   dispatch,
   now,
   lastError,
+  errorAt,
 }: {
   module: AnyGameModule;
   view: unknown;
@@ -141,19 +154,32 @@ export function OnlineStage({
   dispatch: (a: unknown) => void;
   now: () => number;
   lastError: string | null;
+  /** when the error arrived: a repeated error code is a new event */
+  errorAt: number | null;
 }) {
   const t = useT();
   useWakeLock(true);
   const Play = module.screens.Play;
-  const lastErr = useRef(lastError);
+  // a rejected action: buzz and say why (for a few seconds), like pass & play does
+  const [shown, setShown] = useState<string | null>(null);
+  const lastAt = useRef(errorAt);
   useEffect(() => {
-    if (lastError && lastError !== lastErr.current) play('wrong');
-    lastErr.current = lastError;
-  }, [lastError]);
+    if (!lastError || errorAt === lastAt.current) return;
+    lastAt.current = errorAt;
+    play('wrong');
+    setShown(lastError);
+    const id = setTimeout(() => setShown(null), 4000);
+    return () => clearTimeout(id);
+  }, [lastError, errorAt]);
   const stableNow = useMemo(() => now, [now]);
   if (!view) return <Notice>{t('common.loading')}</Notice>;
   return (
     <div className="flex flex-col gap-3">
+      {shown && (
+        <div className="animate-pop" data-testid="game-error">
+          <Notice tone="danger">{t(`err.${shown}`)}</Notice>
+        </div>
+      )}
       <Play
         view={view as never}
         dispatch={dispatch}

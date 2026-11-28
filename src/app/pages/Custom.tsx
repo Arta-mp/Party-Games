@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { Pack, PackKind } from '@/content/schema';
 import { itemToLine, PACK_KINDS, parsePackText, slugId } from '@/custom/packText';
@@ -17,11 +17,13 @@ import { parseImport, shareLink, type SharePayload } from '@/custom/share';
 import { useCustom } from '@/custom/store';
 import { useNum, useT } from '@/i18n';
 import { cn } from '@/ui/cn';
+import { IconDownload, IconPencil, IconPlus, IconShare, IconTrash } from '@/ui/icons';
 import {
   Badge,
   Button,
   Card,
   Empty,
+  IconButton,
   Notice,
   Screen,
   SectionTitle,
@@ -617,21 +619,33 @@ function ItemRow({
   testId?: string;
 }) {
   const t = useT();
+  // deleting needs a second tap (no undo): the bin turns into a red "delete?" button for 3 s
+  const [arm, setArm] = useState(false);
+  useEffect(() => {
+    if (!arm) return;
+    const id = setTimeout(() => setArm(false), 3000);
+    return () => clearTimeout(id);
+  }, [arm]);
   return (
-    <Card className="flex items-center gap-2 p-3" data-testid={testId}>
+    <Card className="flex items-center gap-1 p-2 ps-4" data-testid={testId}>
       <div className="min-w-0 flex-1">
         <b className="block truncate">{title}</b>
         {sub && <span className="text-muted text-xs">{sub}</span>}
       </div>
-      <Button variant="ghost" size="icon" onClick={onEdit} aria-label={t('common.edit')}>
-        ✏️
-      </Button>
-      <Button variant="ghost" size="icon" onClick={onShare} aria-label={t('custom.share')}>
-        🔗
-      </Button>
-      <Button variant="ghost" size="icon" onClick={onDelete} aria-label={t('common.delete')}>
-        🗑️
-      </Button>
+      <IconButton label={t('common.edit')} icon={IconPencil} onClick={onEdit} />
+      <IconButton label={t('custom.share')} icon={IconShare} onClick={onShare} />
+      {arm ? (
+        <Button variant="danger" size="sm" onClick={onDelete} className="animate-pop px-3">
+          {t('custom.confirmDelete')}
+        </Button>
+      ) : (
+        <IconButton
+          label={t('common.delete')}
+          icon={IconTrash}
+          className="text-danger"
+          onClick={() => setArm(true)}
+        />
+      )}
     </Card>
   );
 }
@@ -652,7 +666,14 @@ export function CustomPage() {
   };
   const imported = importText ? parseImport(importText) : null;
   return (
-    <Screen title={`✏️ ${t('custom.title')}`} onBack={() => nav('/')}>
+    <Screen
+      title={
+        <span className="flex items-center gap-2">
+          <IconPencil size={20} className="text-brand" /> {t('custom.title')}
+        </span>
+      }
+      onBack={() => nav('/')}
+    >
       <Segmented
         value={tab}
         onChange={setTab}
@@ -669,7 +690,7 @@ export function CustomPage() {
         <>
           <p className="text-muted text-sm leading-7">{t('custom.abilityIntro')}</p>
           <Button onClick={() => setEditing({ kind: 'ability', item: null })} data-testid="new-role">
-            ➕ {t('custom.newRole')}
+            <IconPlus size={20} /> {t('custom.newRole')}
           </Button>
           {store.abilityRoles.length === 0 && <Empty>{t('custom.empty')}</Empty>}
           {store.abilityRoles.map((r) => (
@@ -690,7 +711,7 @@ export function CustomPage() {
         <>
           <p className="text-muted text-sm leading-7">{t('custom.infoIntro')}</p>
           <Button onClick={() => setEditing({ kind: 'info', item: null })} data-testid="new-info">
-            ➕ {t('custom.newInfo')}
+            <IconPlus size={20} /> {t('custom.newInfo')}
           </Button>
           {store.infoRoles.length === 0 && <Empty>{t('custom.empty')}</Empty>}
           {store.infoRoles.map((r) => (
@@ -710,7 +731,7 @@ export function CustomPage() {
         <>
           <p className="text-muted text-sm leading-7">{t('custom.packIntro')}</p>
           <Button onClick={() => setEditing({ kind: 'packs', item: null })} data-testid="new-pack">
-            ➕ {t('custom.newPack')}
+            <IconPlus size={20} /> {t('custom.newPack')}
           </Button>
           {store.packs.length === 0 && <Empty>{t('custom.empty')}</Empty>}
           {store.packs.map((p) => (
@@ -741,7 +762,7 @@ export function CustomPage() {
                 })
               }
             >
-              ⬇️ JSON
+              <IconDownload size={18} /> JSON
             </Button>
             <Button
               variant="secondary"
@@ -760,7 +781,7 @@ export function CustomPage() {
                 )
               }
             >
-              🔗 {t('custom.share')}
+              <IconShare size={18} /> {t('custom.share')}
             </Button>
           </div>
           <SectionTitle>{t('custom.import')}</SectionTitle>
@@ -770,10 +791,12 @@ export function CustomPage() {
             placeholder={t('custom.importHint')}
             data-testid="import-text"
           />
-          <label className="text-muted text-sm">
-            {t('custom.importFile')}{' '}
+          <label className="border-hairline bg-surface-2 pressable focus-within:ring-accent flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed px-4 text-sm font-bold focus-within:ring-2">
+            <IconDownload size={18} className="text-brand rotate-180" />
+            {t('custom.importFile')}
             <input
               type="file"
+              className="sr-only"
               accept="application/json,.json"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
@@ -843,7 +866,7 @@ function ImportPreview({ payload, onDone }: { payload: SharePayload; onDone: () 
       {payload.kind === 'ability-role' && <AbilityRoleCard role={payload.data} />}
       {payload.kind !== 'ability-role' && items.map((i) => <span key={i}>{i}</span>)}
       <Button onClick={apply} data-testid="import-save">
-        ⬇️ {t('custom.addToMine')}
+        <IconDownload size={18} /> {t('custom.addToMine')}
       </Button>
     </Card>
   );

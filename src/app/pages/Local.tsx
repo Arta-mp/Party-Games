@@ -3,10 +3,33 @@ import { useNavigate } from 'react-router';
 import { cleanName, validateName } from '@/core/identity/identity';
 import { useIdentity } from '@/core/identity/store';
 import { META, type GameId } from '@/games/meta';
-import { useT } from '@/i18n';
-import { Badge, Button, Card, Notice, PlayerChip, Screen, SectionTitle, Sheet, TextField } from '@/ui/kit';
+import { useNum, useT } from '@/i18n';
+import {
+  IconClose,
+  IconCrown,
+  IconGamepad,
+  IconHelp,
+  IconPhone,
+  IconPlay,
+  IconPlus,
+  IconRepeat,
+  IconSliders,
+  IconStop,
+} from '@/ui/icons';
+import {
+  Badge,
+  Button,
+  Card,
+  IconButton,
+  Notice,
+  PlayerChip,
+  Screen,
+  SectionTitle,
+  Sheet,
+  TextField,
+} from '@/ui/kit';
 import { useLocal } from '../local';
-import { GameConfigSheet, GamePicker } from '../components/GamePicker';
+import { GameCard, GameConfigSheet, GamePicker } from '../components/GamePicker';
 import { HowTo } from '../components/HowTo';
 import { ResultsView, Scoreboard } from '../components/Results';
 import { LocalStage } from '../components/Stage';
@@ -14,6 +37,7 @@ import { LocalStage } from '../components/Stage';
 /** Pass & Play setup: the host types everyone's name, picks a game, starts. No internet needed. */
 export function LocalSetup() {
   const t = useT();
+  const num = useNum();
   const nav = useNavigate();
   const me = useIdentity((s) => s.name)!;
   const local = useLocal();
@@ -21,6 +45,7 @@ export function LocalSetup() {
   const [picker, setPicker] = useState(false);
   const [configFor, setConfigFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [how, setHow] = useState(false);
 
   useEffect(() => {
     void local.restore();
@@ -46,7 +71,11 @@ export function LocalSetup() {
 
   return (
     <Screen
-      title={`📱 ${t('home.local')}`}
+      title={
+        <span className="flex items-center gap-2">
+          <IconPhone size={20} className="text-brand" /> {t('home.local')}
+        </span>
+      }
       onBack={() => nav('/')}
       family={meta?.family}
       footer={
@@ -61,14 +90,20 @@ export function LocalSetup() {
             if (!err) nav('/local/play');
           }}
         >
-          {local.gameId ? `▶ ${t('lobby.start')}` : t('lobby.pickFirst')}
+          {local.gameId ? (
+            <>
+              <IconPlay size={22} /> {t('lobby.start')}
+            </>
+          ) : (
+            t('lobby.pickFirst')
+          )}
         </Button>
       }
     >
       <Notice>{t('local.intro')}</Notice>
-      <SectionTitle>{t('local.players', { n: names.length })}</SectionTitle>
+      <SectionTitle>{t('local.players', { n: num(names.length) })}</SectionTitle>
       <form
-        className="flex gap-2"
+        className="flex items-start gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           add();
@@ -87,30 +122,34 @@ export function LocalSetup() {
         </div>
         <Button
           type="submit"
-          size="lg"
-          className="h-14"
+          size="icon"
+          className="size-14"
           disabled={nameErr !== 'ok' || dup}
+          aria-label={t('local.add')}
           data-testid="local-add"
         >
-          +
+          <IconPlus size={24} />
         </Button>
       </form>
-      <div className="flex flex-col gap-2">
+      <div className="stagger flex flex-col gap-2">
         {names.map((n, i) => (
           <PlayerChip
             key={n}
             name={n}
-            badges={i === 0 ? <Badge>👑 {t('lobby.host')}</Badge> : undefined}
+            badges={
+              i === 0 ? (
+                <Badge className="text-brand">
+                  <IconCrown size={12} /> {t('lobby.host')}
+                </Badge>
+              ) : undefined
+            }
             trailing={
               i > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('common.remove')}
+                <IconButton
+                  label={t('common.remove')}
+                  icon={IconClose}
                   onClick={() => local.setNames(names.filter((x) => x !== n))}
-                >
-                  ✕
-                </Button>
+                />
               ) : undefined
             }
           />
@@ -119,18 +158,28 @@ export function LocalSetup() {
 
       <SectionTitle>{t('lobby.game')}</SectionTitle>
       {meta ? (
-        <Card className="flex items-center gap-3" data-family={meta.family}>
-          <span className="text-3xl">{meta.emoji}</span>
-          <b className="text-accent flex-1" data-testid="selected-game">
+        <div className="flex flex-col gap-2" data-family={meta.family}>
+          <div data-testid="selected-game" className="sr-only">
             {t(`game.${meta.id}.name`)}
-          </b>
-          <Button variant="secondary" size="sm" onClick={() => setConfigFor(meta.id)}>
-            ⚙️
-          </Button>
+          </div>
+          <GameCard meta={meta} selected testId="selected-game-card" onClick={() => setConfigFor(meta.id)} />
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => setHow(true)}>
+              <IconHelp size={18} /> {t('how.short')}
+            </Button>
+            <Button variant="secondary" onClick={() => setConfigFor(meta.id)}>
+              <IconSliders size={18} /> {t('lobby.configure')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Card className="text-muted flex flex-col items-center gap-2 py-6 text-center">
+          <IconGamepad size={32} className="text-brand" />
+          {t('lobby.pickHint')}
         </Card>
-      ) : null}
+      )}
       <Button variant="outline" onClick={() => setPicker(true)} data-testid="pick-game">
-        🎮 {meta ? t('lobby.changeGame') : t('lobby.pickGame')}
+        <IconGamepad size={20} /> {meta ? t('lobby.changeGame') : t('lobby.pickGame')}
       </Button>
       {error && <Notice tone="danger">{t(error)}</Notice>}
       {local.session.round > 0 && (
@@ -163,6 +212,7 @@ export function LocalSetup() {
           setConfigFor(null);
         }}
       />
+      {meta && <HowTo gameId={meta.id} open={how} onClose={() => setHow(false)} />}
     </Screen>
   );
 }
@@ -186,22 +236,23 @@ export function LocalPlay() {
   return (
     <Screen
       family={meta.family}
-      title={`${meta.emoji} ${t(`game.${meta.id}.name`)}`}
+      title={
+        <span className="flex items-center gap-2">
+          <span aria-hidden>{meta.emoji}</span>
+          <span className="truncate">{t(`game.${meta.id}.name`)}</span>
+        </span>
+      }
       headerEnd={
         <>
-          <Button variant="ghost" size="icon" onClick={() => setHow(true)} aria-label={t('how.title')}>
-            ❓
-          </Button>
-          <Button variant="ghost" size="icon" onClick={() => setQuit(true)} aria-label={t('lobby.stopGame')}>
-            ✕
-          </Button>
+          <IconButton label={t('how.title')} icon={IconHelp} onClick={() => setHow(true)} />
+          <IconButton label={t('lobby.stopGame')} icon={IconClose} onClick={() => setQuit(true)} />
         </>
       }
       footer={
         result ? (
           <div className="grid grid-cols-2 gap-2">
             <Button size="lg" onClick={() => void local.next()} data-testid="next-round">
-              🔁 {t('results.next')}
+              <IconRepeat size={20} /> {t('results.next')}
             </Button>
             <Button
               variant="secondary"
@@ -224,17 +275,30 @@ export function LocalPlay() {
         <LocalStage key={local.session.round} />
       )}
       <HowTo gameId={meta.id} open={how} onClose={() => setHow(false)} />
-      <Sheet open={quit} onClose={() => setQuit(false)} title={t('lobby.stopGame')}>
-        <p className="text-muted">{t('local.quitConfirm')}</p>
-        <Button
-          variant="danger"
-          onClick={() => {
-            local.toSetup();
-            nav('/local');
-          }}
-        >
-          {t('lobby.stopGame')}
-        </Button>
+      <Sheet
+        open={quit}
+        onClose={() => setQuit(false)}
+        title={t('lobby.stopGame')}
+        footer={
+          <>
+            <Button
+              variant="danger"
+              size="lg"
+              block
+              onClick={() => {
+                local.toSetup();
+                nav('/local');
+              }}
+            >
+              <IconStop size={20} /> {t('lobby.stopGame')}
+            </Button>
+            <Button variant="secondary" block onClick={() => setQuit(false)}>
+              {t('common.cancel')}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-muted leading-7">{t('local.quitConfirm')}</p>
       </Sheet>
     </Screen>
   );

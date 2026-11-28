@@ -9,6 +9,7 @@ import {
   type SetupOptions,
   type SystemAction,
 } from '@/core/engine/types';
+import { isAway, sameIds } from '../away';
 
 /**
  * Shared team core of the word-guess family (§6-ج): auto teams, turn order, cards, turn timer,
@@ -34,6 +35,8 @@ export const wgBaseConfig = {
   targetScore: z.number().int().min(0).max(200).default(30),
   /** host's manual team choice: player id → team index; unassigned players are spread automatically */
   manualTeams: z.record(z.string(), z.number().int().min(0).max(3)).default({}),
+  /** skips allowed per turn, 0 = unlimited */
+  maxSkips: z.number().int().min(0).max(20).default(0),
 };
 
 /** safety cap on turns when playing to a target score */
@@ -59,6 +62,9 @@ export interface WGState {
   allowBuzz: boolean;
   turnSeconds: number;
   skipPenalty: boolean;
+  /** skips allowed per turn (0/undefined = unlimited) and used this turn */
+  maxSkips?: number;
+  skipsUsed?: number;
   deck: Card[];
   pos: number;
   turn: number;
@@ -70,6 +76,8 @@ export interface WGState {
   /** per-player points scored while performing (for MVP) */
   performed: Record<PlayerId, number>;
   log: { word: string; result: 'correct' | 'skip' | 'buzz' }[];
+  /** online players who left or dropped: their turns are skipped */
+  away?: PlayerId[];
 }
 
 export function makeTeams(
@@ -112,6 +120,7 @@ export function setupWG(
     skipPenalty: boolean;
     targetScore?: number;
     manualTeams?: Record<PlayerId, number>;
+    maxSkips?: number;
   },
   deck: Card[],
   opts: SetupOptions,
@@ -131,6 +140,8 @@ export function setupWG(
     allowBuzz: extra.allowBuzz,
     turnSeconds: cfg.turnSeconds,
     skipPenalty: cfg.skipPenalty,
+    maxSkips: cfg.maxSkips ?? 0,
+    skipsUsed: 0,
     deck: rng.shuffle(deck),
     pos: 0,
     turn: 0,
@@ -145,6 +156,40 @@ export function setupWG(
 }
 
 const teamOf = (s: WGState, p: PlayerId) => s.teams.findIndex((t) => t.includes(p));
+
+/** skips left this turn, null = unlimited */
+export const skipsLeft = (s: Pick<WGState, 'maxSkips' | 'skipsUsed'>): number | null =>
+  s.maxSkips ? Math.max(0, s.maxSkips - (s.skipsUsed ?? 0)) : null;
+
+function nextTurn(s: WGState) {
+  s.turn++;
+  s.phase =
+    s.turn >= s.totalTurns || (s.targetScore > 0 && s.scores.some((x) => x >= s.targetScore))
+      ? 'over'
+      : 'ready';
+}
+
+/** online: an away performer's turn is skipped (or cut short if it already started) */
+export function awayWG(state: WGState, away: PlayerId[], _ctx: Ctx): WGState {
+  const s = clone(state);
+  s.away = [...away];
+  let moved = false;
+  if (s.phase === 'turn' && isAway(s, performerOf(s).player)) {
+    s.phase = 'turnEnd';
+    s.endsAt = null;
+    moved = true;
+  }
+  if (s.phase === 'turnEnd' && isAway(s, performerOf(s).player)) {
+    nextTurn(s);
+    moved = true;
+  }
+  // skip every away performer in a row, so a present player is up next
+  for (let i = 0; s.phase === 'ready' && isAway(s, performerOf(s).player) && i < s.totalTurns; i++) {
+    nextTurn(s);
+    moved = true;
+  }
+  return moved || !sameIds(state.away, away) ? s : state;
+}
 
 function advanceCard(s: WGState, result: 'correct' | 'skip' | 'buzz') {
   const card = s.deck[s.pos % s.deck.length]!;
@@ -168,6 +213,7 @@ export function reduceWG(
       s.phase = 'turn';
       s.endsAt = ctx.now + s.turnSeconds * 1000;
       s.log = [];
+      s.skipsUsed = 0;
       return s;
     case 'correct':
       if (s.phase !== 'turn' || !isPerformer) return state;
@@ -177,7 +223,9 @@ export function reduceWG(
       return s;
     case 'skip':
       if (s.phase !== 'turn' || !isPerformer) return state;
+      if (skipsLeft(s) === 0) return state;
       if (s.skipPenalty) s.scores[team]! -= 1;
+      s.skipsUsed = (s.skipsUsed ?? 0) + 1;
       advanceCard(s, 'skip');
       return s;
     case 'buzz': {
@@ -195,11 +243,7 @@ export function reduceWG(
       return s;
     case 'next':
       if (s.phase !== 'turnEnd' || !(isPerformer || host)) return state;
-      s.turn++;
-      s.phase =
-        s.turn >= s.totalTurns || (s.targetScore > 0 && s.scores.some((x) => x >= s.targetScore))
-          ? 'over'
-          : 'ready';
+      nextTurn(s);
       return s;
     case 'end':
       if (!host || s.phase === 'over') return state;
@@ -228,6 +272,8 @@ export interface WGView {
   card: Card | null;
   canSeeCard: boolean;
   allowBuzz: boolean;
+  /** skips left this turn, null = unlimited */
+  skipsLeft: number | null;
   log: WGState['log'];
   local: boolean;
 }
@@ -260,6 +306,7 @@ export function viewWG(s: WGState, viewer: PlayerId | 'public'): WGView {
     card: see ? s.deck[s.pos % s.deck.length]! : null,
     canSeeCard: see,
     allowBuzz: s.allowBuzz,
+    skipsLeft: skipsLeft(s),
     log: s.phase === 'turn' && !see ? s.log.map((l) => ({ ...l, word: '•••' })) : s.log,
     local: s.local,
   };

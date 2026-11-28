@@ -19,6 +19,8 @@ export const lobbyActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('toLobby') }),
   z.object({ type: z.literal('transfer'), id: z.string() }),
   z.object({ type: z.literal('rename'), name: z.string().max(40) }),
+  /** a player leaves the room for good: the running game skips their turns right away */
+  z.object({ type: z.literal('leave') }),
 ]);
 export type LobbyAction = z.infer<typeof lobbyActionSchema>;
 

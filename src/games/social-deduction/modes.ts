@@ -1,6 +1,7 @@
 import type { GameModule } from '@/core/engine/types';
 import { META } from '../meta';
 import {
+  awayMafia,
   mafiaAction,
   mafiaConfig,
   pendingMafia,
@@ -34,7 +35,8 @@ function make(
     viewFor: viewMafia,
     result: resultMafia,
     pending: pendingMafia,
-    deadline: (s) => (s.phase === 'day' || s.phase === 'defense' ? s.endsAt : null),
+    away: awayMafia,
+    deadline: (s) => (['day', 'defense', 'night', 'vote', 'final'].includes(s.phase) ? s.endsAt : null),
     // the moderator (the old host) has seen every role: nobody else can take over fairly
     hostChanged: (s, newHostId) => (s.moderator ? null : { ...s, hostId: newHostId }),
     validate: (cfg, n) => {

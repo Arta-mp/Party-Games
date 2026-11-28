@@ -2,37 +2,57 @@
 @import '@fontsource-variable/vazirmatn';
 
 /* ------------------------------------------------------------------
-   Design system tokens. Dark is the default (parties happen at night),
-   light is opt-in via [data-theme=light]. Each game family has one fixed
-   accent; everything else stays neutral.
+   Design system tokens (ui-ux-pro-max: "modern dark mobile" base with
+   vibrant, block-based family accents).
+   Dark is the default (parties happen at night); light is opt-in via
+   [data-theme=light]. Each game family has one fixed accent that also
+   tints the ambient background glow; everything else stays neutral.
 ------------------------------------------------------------------- */
 :root {
-  --bg: #12101a;
-  --surface: #1c1926;
-  --surface-2: #262231;
-  --border: #363044;
-  --text: #f4f1fa;
-  --muted: #a39cb4;
+  --bg: #0b0a11;
+  --bg-2: #110f19;
+  --surface: #17151f;
+  --surface-2: #211e2b;
+  --surface-3: #2b2737;
+  --border: #2f2a3d;
+  --hairline: rgb(255 255 255 / 0.07);
+  --text: #f5f3fa;
+  --muted: #a8a1b8;
   --brand: #ffcf5c;
   --brand-ink: #241a00;
   --danger: #ff6b6b;
   --success: #4ade80;
   --accent: var(--brand);
   --accent-ink: var(--brand-ink);
-  --shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.7);
+  --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / 0.8);
+  --glow: 0 10px 30px -10px color-mix(in oklab, var(--accent) 55%, transparent);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --scrim: rgb(5 4 10 / 0.66);
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #f7f5fb;
+  --bg: #f6f4fa;
+  --bg-2: #efecf6;
   --surface: #ffffff;
-  --surface-2: #efebf6;
+  --surface-2: #f1eef7;
+  --surface-3: #e6e1ef;
   --border: #ddd6ea;
-  --text: #1b1724;
-  --muted: #6b6380;
-  --brand: #e0a100;
-  --brand-ink: #ffffff;
-  --shadow: 0 10px 30px -14px rgb(40 20 80 / 0.25);
+  --hairline: rgb(40 20 80 / 0.08);
+  --text: #19152a;
+  --muted: #625a77;
+  /* deep amber: ≥3:1 as an icon colour on white, dark ink on top for 7:1 text */
+  --brand: #c08400;
+  --brand-ink: #1a1200;
+  --danger: #d63c43;
+  --success: #15803d;
+  --shadow-sm: 0 1px 2px rgb(40 20 80 / 0.08);
+  --shadow: 0 12px 30px -16px rgb(40 20 80 / 0.28);
+  --shadow-lg: 0 24px 50px -22px rgb(40 20 80 / 0.35);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --scrim: rgb(20 12 40 / 0.45);
   color-scheme: light;
 }
 
@@ -62,35 +82,38 @@
 }
 
 :root[data-theme='light'] [data-family='hidden-word'] {
-  --accent: #7c5cff;
+  --accent: #6d4cf0;
   --accent-ink: #fff;
 }
 :root[data-theme='light'] [data-family='social-deduction'] {
-  --accent: #e5484d;
+  --accent: #d63c43;
   --accent-ink: #fff;
 }
 :root[data-theme='light'] [data-family='word-guess'] {
-  --accent: #f07a00;
+  --accent: #c45f00;
   --accent-ink: #fff;
 }
 :root[data-theme='light'] [data-family='team-board'] {
-  --accent: #0f9f8a;
+  --accent: #0b8a77;
   --accent-ink: #fff;
 }
 :root[data-theme='light'] [data-family='card'] {
-  --accent: #b8860b;
+  --accent: #9a6f00;
   --accent-ink: #fff;
 }
 :root[data-theme='light'] [data-family='party'] {
-  --accent: #e0408f;
+  --accent: #c42b78;
   --accent-ink: #fff;
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-border: var(--border);
+  --color-hairline: var(--hairline);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-brand: var(--brand);
@@ -103,7 +126,12 @@
   --color-team-b: #4dabf7;
   --font-sans: 'Vazirmatn Variable', 'Vazirmatn', system-ui, sans-serif;
   --shadow-card: var(--shadow);
+  --shadow-soft: var(--shadow-sm);
+  --shadow-lift: var(--shadow-lg);
+  --shadow-glow: var(--glow);
   --radius-card: 1.25rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 html,
@@ -118,6 +146,25 @@ body {
 body {
   min-height: 100dvh;
   font-feature-settings: 'ss01';
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ambient glow behind every screen, tinted by the family accent (static: no motion cost) */
+.app-backdrop {
+  background:
+    radial-gradient(
+      120% 60% at 50% -10%,
+      color-mix(in oklab, var(--accent) 16%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 50% at 100% 110%,
+      color-mix(in oklab, var(--accent) 7%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+  background-attachment: fixed;
 }
 
 * {
@@ -125,9 +172,17 @@ body {
 }
 
 button,
-[role='button'] {
+[role='button'],
+a {
   touch-action: manipulation;
+}
+button,
+[role='button'] {
   user-select: none;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
 }
 
 :focus-visible {
@@ -140,22 +195,78 @@ button,
   unicode-bidi: isolate;
 }
 
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 .safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* surfaces: hairline border + a soft top highlight */
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--highlight), var(--shadow-sm);
+}
+
+/* press feedback for anything tappable that isn't a <Button> */
+.pressable {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+.pressable:active {
+  transform: scale(0.97);
 }
 
 @keyframes pg-pop {
   from {
-    transform: scale(0.9);
+    transform: scale(0.94) translateY(6px);
     opacity: 0;
   }
   to {
-    transform: scale(1);
+    transform: none;
     opacity: 1;
   }
 }
 .animate-pop {
-  animation: pg-pop 220ms ease-out both;
+  animation: pg-pop 260ms var(--ease-out) both;
+}
+
+@keyframes pg-rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* list entrance: children rise one after another (30–50ms stagger) */
+.stagger > * {
+  animation: pg-rise 280ms var(--ease-out) both;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 160ms;
+}
+.stagger > *:nth-child(n + 6) {
+  animation-delay: 200ms;
 }
 
 @keyframes pg-fall {
@@ -169,12 +280,26 @@ button,
   }
 }
 
+@keyframes pg-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.animate-soft-pulse {
+  animation: pg-pulse 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
 }

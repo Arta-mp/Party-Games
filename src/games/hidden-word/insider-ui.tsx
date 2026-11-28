@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { useNum, useT } from '@/i18n';
 import { play } from '@/lib/fx';
@@ -6,19 +6,23 @@ import {
   BigWord,
   Button,
   Card,
+  ChipSelect,
   HoldReveal,
   Notice,
   PlayerChip,
   PlayerPicker,
   Stepper,
   Timer,
+  Toggle,
 } from '@/ui/kit';
 import { PackPicker } from '@/custom/PackPicker';
+import { wordCategories } from '@/content/builtin';
 import type { InsiderAction, InsiderConfig, InsiderView } from './insider';
 
 export function InsiderSetup({ config, onChange }: SetupProps<InsiderConfig>) {
   const t = useT();
   const num = useNum();
+  const categories = useMemo(() => wordCategories(config.packs), [config.packs]);
   const fmt = (v: number) =>
     t('common.minSec', { m: Math.floor(v / 60), s: num(v % 60).padStart(2, num(0)) });
   return (
@@ -41,7 +45,20 @@ export function InsiderSetup({ config, onChange }: SetupProps<InsiderConfig>) {
         format={fmt}
         onChange={(v) => onChange({ ...config, discussSeconds: v })}
       />
+      <Toggle
+        label={t('insider.cfg.hostIsGuide')}
+        hint={t('insider.cfg.hostIsGuideHint')}
+        checked={config.hostIsGuide ?? false}
+        onChange={(v) => onChange({ ...config, hostIsGuide: v })}
+      />
       <PackPicker kind="words" value={config.packs} onChange={(packs) => onChange({ ...config, packs })} />
+      <ChipSelect
+        label={t('hw.cfg.categories')}
+        hint={t('hw.cfg.categoriesHint')}
+        options={categories}
+        value={config.categories ?? []}
+        onChange={(categories) => onChange({ ...config, categories })}
+      />
     </div>
   );
 }

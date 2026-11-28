@@ -26,6 +26,10 @@ export const holdemConfig = z.object({
   blindLevelHands: z.number().int().min(0).max(50).default(10),
   /** seconds to act; 0 = no clock (on timeout: check if possible, otherwise fold) */
   actionSeconds: z.number().int().min(0).max(120).default(0),
+  /** chips every player puts in the pot before each hand (grows with the blinds), 0 = none */
+  ante: z.number().int().min(0).max(5000).default(0),
+  /** how the blinds grow each level: ×2, ×1.5, or + the starting blinds */
+  blindGrowth: z.enum(['double', 'half', 'linear']).default('double'),
 });
 export type HoldemConfig = z.infer<typeof holdemConfig>;
 
@@ -94,6 +98,15 @@ export interface HoldemState {
   lastAction: Record<PlayerId, string>;
   /** left the online room (the host who handed over and went): folded and dealt out of later hands */
   left: PlayerId[];
+  /** current ante (undefined = none, for states saved before antes existed) */
+  ante?: number;
+}
+
+/** next blind/ante level */
+function grow(v: number, base: number, how: HoldemConfig['blindGrowth'] | undefined): number {
+  if (how === 'linear') return v + base;
+  if (how === 'half') return Math.ceil(v * 1.5);
+  return v * 2;
 }
 
 // ------------------------------------------------------------------ seat helpers
@@ -173,8 +186,9 @@ function deal(s: HoldemState, n: number) {
 function startHand(s: HoldemState, rng: Rng, now: number) {
   s.hand++;
   if (s.cfg.blindLevelHands > 0 && s.hand > 1 && (s.hand - 1) % s.cfg.blindLevelHands === 0) {
-    s.sb *= 2;
-    s.bb *= 2;
+    s.sb = grow(s.sb, s.cfg.smallBlind, s.cfg.blindGrowth);
+    s.bb = s.sb * 2;
+    if (s.ante) s.ante = grow(s.ante, s.cfg.ante, s.cfg.blindGrowth);
     s.log.push({ k: 'poker.log.blindsUp', p: { sb: s.sb, bb: s.bb } });
   }
   s.inHand = seated(s).filter((p) => s.stacks[p]! > 0);
@@ -194,6 +208,14 @@ function startHand(s: HoldemState, rng: Rng, now: number) {
     // two rounds, one card each, starting left of the button
     const seats = after(s, s.button, s.inHand);
     for (let r = 0; r < 2; r++) for (const p of seats) (s.hole[p] ??= []).push(s.deck.shift()!);
+  }
+  if (s.ante) {
+    // antes go straight into the pot (they don't count as a bet on this street)
+    for (const p of s.inHand) {
+      const a = Math.min(s.ante, s.stacks[p]!);
+      s.stacks[p]! -= a;
+      s.contributed[p] = (s.contributed[p] ?? 0) + a;
+    }
   }
   const { sbP, bbP } = blindsOf(s);
   put(s, sbP, s.sb);
@@ -394,6 +416,7 @@ export interface HoldemView {
   hand: number;
   sb: number;
   bb: number;
+  ante: number;
   nextLevelIn: number | null;
   board: CardId[];
   pot: number;
@@ -464,6 +487,7 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
       log: [],
       lastAction: {},
       left: [],
+      ante: cfg.ante ?? 0,
     };
     startHand(s, rng, opts.now);
     return s;
@@ -552,6 +576,7 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
       hand: s.hand,
       sb: s.sb,
       bb: s.bb,
+      ante: s.ante ?? 0,
       nextLevelIn: levelEvery > 0 ? levelEvery - ((s.hand - 1) % levelEvery) : null,
       board: s.board,
       pot:
@@ -636,6 +661,24 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
       else if (live(s).length === 1) awardUncontested(s);
     }
     if (s.phase === 'handOver' && seated(s).filter((p) => s.stacks[p]! > 0).length <= 1) s.phase = 'over';
+    return s;
+  },
+  /** online: an away player checks when they can and folds otherwise (like the action clock running out) */
+  away(state, away, ctx) {
+    if (state.phase !== 'betting' || !state.toAct || !away.includes(state.toAct)) return state;
+    const s = clone(state);
+    for (
+      let i = 0;
+      s.phase === 'betting' && s.toAct && away.includes(s.toAct) && i < 4 * s.players.length;
+      i++
+    ) {
+      const who = s.toAct;
+      const l = legal(s, who);
+      if (!l) break;
+      act(s, who, { type: l.canCheck ? 'check' : 'fold' });
+      s.toAct = nextActor(s, who) ?? s.toAct;
+      advanceIfDone(s, ctx.now);
+    }
     return s;
   },
   // virtual cards in pass & play: the phone goes to whoever acts (their hole cards are private)
