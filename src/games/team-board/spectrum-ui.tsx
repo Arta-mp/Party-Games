@@ -100,26 +100,30 @@ function Dial({
         data-testid="dial"
       >
         {view.target != null &&
-          [...(view.zones ?? [4, 12, 20])]
-            .reverse()
-            .map((w, i) => (
-              <span
-                key={w}
-                className={
-                  i === 0
-                    ? 'bg-brand/25 absolute inset-y-0'
-                    : i === 1
-                      ? 'bg-brand/40 absolute inset-y-0'
-                      : 'bg-brand absolute inset-y-0'
-                }
-                style={{ left: `${view.target! - w}%`, width: `${w * 2}%` }}
-                data-testid={i === 2 ? 'target' : undefined}
-              />
-            ))}
+          [...(view.zones ?? [4, 12, 20])].reverse().map((w, i) => (
+            <span
+              key={w}
+              className={
+                'animate-pop-in absolute inset-y-0 ' +
+                (i === 0 ? 'bg-brand/25' : i === 1 ? 'bg-brand/40' : 'bg-brand')
+              }
+              // revealed from the centre band outwards
+              style={{
+                left: `${view.target! - w}%`,
+                width: `${w * 2}%`,
+                animationDelay: `${(2 - i) * 70}ms`,
+              }}
+              data-testid={i === 2 ? 'target' : undefined}
+            />
+          ))}
+        {/* full-width track moved by a transform (GPU), so the needle glides instead of re-laying out */}
         <span
-          className="absolute inset-y-0 w-1.5 -translate-x-1/2 bg-white shadow"
-          style={{ left: `${value}%` }}
-        />
+          aria-hidden
+          className="pointer-events-none absolute inset-0 transition-transform duration-200 ease-[var(--ease-out)]"
+          style={{ transform: `translateX(${value}%)` }}
+        >
+          <span className="absolute inset-y-0 start-0 w-1.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_10px_rgb(255_255_255/.6)]" />
+        </span>
         {editable && (
           <input
             type="range"

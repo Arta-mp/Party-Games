@@ -5,6 +5,7 @@ import { play } from '@/lib/fx';
 import { cn } from '@/ui/cn';
 import {
   Badge,
+  Bar,
   BigWord,
   Button,
   Card,
@@ -327,7 +328,7 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
   const lastOut = view.lastOut && (
     <Notice tone="warn">
       {t('hw.lastOut', { name: name(view.lastOut.id) })}
-      {view.lastOut.roleName && ` â€” ${view.lastOut.emoji} ${view.lastOut.roleName}`}
+      {view.lastOut.roleName && ` — ${view.lastOut.emoji} ${view.lastOut.roleName}`}
     </Notice>
   );
 
@@ -455,7 +456,7 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
             <Notice>{t('hw.votesIn', { n: view.voted.length, total: view.alive.length })}</Notice>
             <div className="flex flex-col gap-2">
               {alivePlayers.map((p) => (
-                <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? 'âœ…' : 'â³'} />
+                <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? '✅' : '⏳'} />
               ))}
             </div>
           </>
@@ -532,14 +533,16 @@ function Tally({
 }) {
   const max = Math.max(1, ...Object.values(tally));
   return (
-    <Card className="flex flex-col gap-2">
+    <Card className="stagger flex flex-col gap-2">
       {Object.entries(tally)
         .sort((a, b) => b[1] - a[1])
-        .map(([id, n]) => (
+        .map(([id, n], i) => (
           <div key={id} className="flex items-center gap-2 text-sm">
             <span className="w-24 truncate">{name(id)}</span>
-            <span className="bg-accent h-3 rounded-full" style={{ width: `${(n / max) * 60}%` }} />
-            <span>{num(n)}</span>
+            <span className="h-3 flex-1">
+              <Bar fraction={n / max} delay={0.06 + i * 0.06} className="bg-accent" />
+            </span>
+            <span className="tabular w-5 text-center font-bold">{num(n)}</span>
           </div>
         ))}
     </Card>

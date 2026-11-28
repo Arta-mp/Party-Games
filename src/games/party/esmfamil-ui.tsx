@@ -143,7 +143,8 @@ function Writer({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-4">
         <Card className="grid size-24 shrink-0 place-items-center p-0">
-          <BigWord className="text-accent text-6xl">
+          {/* the round's letter lands with a pop */}
+          <BigWord key={view.letter} className="text-accent animate-pop-in text-6xl">
             <span data-testid="letter">{view.letter}</span>
           </BigWord>
         </Card>

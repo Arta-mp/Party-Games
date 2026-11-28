@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AnyGameModule, Player, PlayerId } from '@/core/engine/types';
 import { useT } from '@/i18n';
 import { play } from '@/lib/fx';
-import { useWakeLock } from '@/lib/hooks';
+import { useEnterOnChange, useWakeLock } from '@/lib/hooks';
+
+/** what counts as "the game moved on" for the phase transition: its phase, round or turn */
+function phaseKey(view: unknown): string {
+  if (!view || typeof view !== 'object') return '';
+  const v = view as Record<string, unknown>;
+  return [v.phase, v.round, v.turn, v.index, v.hand, v.night].map((x) => String(x ?? '')).join('|');
+}
 import { IconEye } from '@/ui/icons';
 import { Button, Handoff, Notice, PlayerPicker, Sheet } from '@/ui/kit';
 import { useLocal } from '../local';
@@ -21,6 +28,8 @@ export function LocalStage() {
   const [peekOpen, setPeekOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useWakeLock(true);
+  const stage = useRef<HTMLDivElement>(null);
+  useEnterOnChange(stage, runner ? phaseKey(runner.viewFor('public')) : '');
 
   useEffect(() => {
     const id = setInterval(() => tick(Date.now()), 250);
@@ -60,7 +69,7 @@ export function LocalStage() {
 
   if (privateFor) {
     return (
-      <div className="flex flex-col gap-3" data-testid="private-view">
+      <div className="animate-page flex flex-col gap-3" data-testid="private-view">
         <div className="border-accent/30 bg-accent/10 flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-bold">
           <IconEye size={18} className="text-accent" />
           {t('pp.onlyYou', { name: name(privateFor) })}
@@ -93,7 +102,7 @@ export function LocalStage() {
   }
 
   return (
-    <div className="flex flex-col gap-3" data-testid="public-view">
+    <div ref={stage} className="flex flex-col gap-3" data-testid="public-view">
       <Play
         key="public"
         view={runner.viewFor('public') as never}
@@ -172,9 +181,11 @@ export function OnlineStage({
     return () => clearTimeout(id);
   }, [lastError, errorAt]);
   const stableNow = useMemo(() => now, [now]);
+  const stage = useRef<HTMLDivElement>(null);
+  useEnterOnChange(stage, phaseKey(view));
   if (!view) return <Notice>{t('common.loading')}</Notice>;
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={stage} className="flex flex-col gap-3">
       {shown && (
         <div className="animate-pop" data-testid="game-error">
           <Notice tone="danger">{t(`err.${shown}`)}</Notice>

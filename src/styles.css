@@ -130,7 +130,9 @@
   --shadow-lift: var(--shadow-lg);
   --shadow-glow: var(--glow);
   --radius-card: 1.25rem;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* motion tokens (mirrored in src/ui/motion.ts) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
@@ -278,6 +280,83 @@ button:disabled {
     transform: translate3d(var(--dx, 0), 105vh, 0) rotate(720deg);
     opacity: 0.9;
   }
+}
+
+/* every screen eases in instead of appearing in one frame */
+@keyframes pg-page {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-page {
+  animation: pg-page 240ms var(--ease-out) both;
+}
+
+/* a card / tile being turned over (codewords reveal, answers) */
+@keyframes pg-flip-in {
+  from {
+    transform: perspective(500px) rotateX(-85deg) scale(0.96);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.animate-flip-in {
+  animation: pg-flip-in 320ms var(--ease-out) both;
+}
+
+/* a number that just changed (scores, pot) */
+@keyframes pg-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-bump {
+  animation: pg-bump 280ms var(--ease-out);
+}
+
+/* last seconds of a timer */
+@keyframes pg-tick {
+  from {
+    transform: scale(1.14);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.animate-tick {
+  animation: pg-tick 260ms var(--ease-out);
+}
+
+/* a big, celebratory entrance (letters, reveals) */
+@keyframes pg-pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop-in {
+  animation: pg-pop-in 360ms var(--ease-out) both;
 }
 
 @keyframes pg-pulse {

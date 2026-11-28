@@ -127,7 +127,9 @@ export function LiarPlay({ view, dispatch, me, isHost }: PlayProps<LiarView, Lia
       {view.reveal?.map((o, i) => (
         <Card
           key={i}
-          className={cn('flex flex-col gap-1 p-3', o.truth && 'border-success bg-success/10')}
+          // the answers are turned over one after another
+          className={cn('animate-flip-in flex flex-col gap-1 p-3', o.truth && 'border-success bg-success/10')}
+          style={{ animationDelay: `${i * 90}ms` }}
           data-testid={o.truth ? 'liar-truth' : undefined}
         >
           <b>

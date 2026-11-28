@@ -18,13 +18,14 @@ import { avatarColor, initials } from '@/core/identity/identity';
 import { useNum, useT } from '@/i18n';
 import { cn } from './cn';
 import { IconAlert, IconBack, IconBan, IconCheck, IconClose, IconInfo, IconMinus, IconPlus } from './icons';
+import { EASE_OUT, prefersReducedMotion } from './motion';
 
-/** shared motion curve (ui-ux-pro-max: ease-out-expo, exits ~70% of enters) */
-const EASE = [0.16, 1, 0.3, 1] as const;
+/** shared motion curve (see ./motion.ts; exits run at ~70% of the entry time) */
+const EASE = EASE_OUT;
 
 // ------------------------------------------------------------------ Button
 export const buttonVariants = cva(
-  'relative inline-flex select-none items-center justify-center gap-2 rounded-2xl font-bold transition-[transform,background-color,box-shadow,opacity,filter] duration-200 ease-[var(--ease-out)] active:scale-[.97] disabled:pointer-events-none disabled:opacity-45',
+  'relative inline-flex select-none items-center justify-center gap-2 rounded-2xl font-bold transition-[transform,background-color,box-shadow,opacity,filter] duration-150 ease-[var(--ease-out)] active:scale-[.97] disabled:pointer-events-none disabled:opacity-45',
   {
     variants: {
       variant: {
@@ -242,7 +243,9 @@ export function Screen({
             </div>
           </header>
         )}
-        <main className={cn('flex flex-1 flex-col gap-4 px-4 pt-4 pb-6', className)}>{children}</main>
+        <main className={cn('animate-page flex flex-1 flex-col gap-4 px-4 pt-4 pb-6', className)}>
+          {children}
+        </main>
         {footer && (
           <footer className="safe-bottom border-hairline bg-bg/80 sticky bottom-0 z-20 flex flex-col gap-2 border-t px-4 pt-3 backdrop-blur-xl">
             {footer}
@@ -770,8 +773,14 @@ export function Timer({
         />
       </svg>
       <span
+        // the last ten seconds beat once per second
+        key={urgent && sec > 0 ? sec : 'calm'}
         data-testid="timer"
-        className={cn('ltr tabular absolute font-black', urgent && 'text-danger')}
+        className={cn(
+          'ltr tabular absolute font-black',
+          urgent && 'text-danger',
+          urgent && sec > 0 && 'animate-tick',
+        )}
         style={{ fontSize: size * 0.22 }}
       >
         {num(mm)}:{num(ss).padStart(2, num(0))}
@@ -951,4 +960,111 @@ export function BigWord({ children, className }: { children: ReactNode; classNam
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="text-muted py-8 text-center">{children}</p>;
+}
+
+// ------------------------------------------------------------------ motion helpers
+
+/**
+ * A number that counts to its new value (scores, the pot) and gives a small bump when it changes.
+ * Instant under reduced motion.
+ */
+export function AnimatedNumber({ value, className }: { value: number; className?: string }) {
+  const num = useNum();
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    from.current = value;
+    if (start === value) return;
+    if (prefersReducedMotion() || Math.abs(value - start) < 2) return setShown(value);
+    const t0 = performance.now();
+    const dur = 420;
+    let raf = 0;
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setShown(Math.round(start + (value - start) * eased));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return (
+    <span key={value} className={cn('tabular inline-block', className, 'animate-bump')}>
+      {num(shown)}
+    </span>
+  );
+}
+
+/**
+ * A horizontal bar that grows to `fraction` (0..1) from the inline start. Uses a transform (GPU), not
+ * width, and grows in on mount; `delay` staggers bars in a list.
+ */
+export function Bar({
+  fraction,
+  className,
+  delay = 0,
+}: {
+  fraction: number;
+  className?: string;
+  delay?: number;
+}) {
+  const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const f = Math.max(0, Math.min(1, fraction));
+  return (
+    <m.span
+      className={cn('block h-full rounded-full', className)}
+      style={{ transformOrigin: rtl ? 'right center' : 'left center' }}
+      initial={{ transform: 'scaleX(0)' }}
+      animate={{ transform: `scaleX(${f})` }}
+      transition={{ duration: 0.5, ease: EASE, delay }}
+    />
+  );
+}
+
+/**
+ * A short full-screen title card for a big moment ("night falls", "day 2"): fades in, holds, fades out.
+ * Never blocks taps. Show a new one by changing `id`.
+ */
+export function PhaseBanner({ id, icon, title }: { id: string | null; icon: ReactNode; title: ReactNode }) {
+  const [shown, setShown] = useState<string | null>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    // not on the first render (joining mid-game shouldn't greet you with a banner)
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (!id) return;
+    setShown(id);
+    const t = setTimeout(() => setShown(null), 1250);
+    return () => clearTimeout(t);
+  }, [id]);
+  return (
+    <AnimatePresence>
+      {shown && (
+        <m.div
+          key={shown}
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-40 grid place-items-center bg-[var(--scrim)]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.2 } }}
+          transition={{ duration: 0.22, ease: EASE }}
+        >
+          <m.div
+            className="flex flex-col items-center gap-3 text-center"
+            initial={{ transform: 'translateY(14px) scale(0.94)', opacity: 0 }}
+            animate={{ transform: 'translateY(0px) scale(1)', opacity: 1 }}
+            transition={{ duration: 0.34, ease: EASE }}
+          >
+            <span className="text-7xl drop-shadow-[0_8px_24px_rgb(0_0_0/.5)]">{icon}</span>
+            <span className="text-3xl font-black text-white drop-shadow-[0_2px_8px_rgb(0_0_0/.6)]">
+              {title}
+            </span>
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>
+  );
 }
