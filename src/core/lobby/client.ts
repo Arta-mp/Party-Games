@@ -164,7 +164,8 @@ export class ClientSession {
 
   private hostUp() {
     this.stopElection();
-    if (this.state.status === 'host-lost') this.set({ status: 'connecting', hostLostAt: null, hostSeen: true });
+    if (this.state.status === 'host-lost')
+      this.set({ status: 'connecting', hostLostAt: null, hostSeen: true });
     else if (!this.state.hostSeen) this.set({ hostSeen: true });
   }
 

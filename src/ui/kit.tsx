@@ -82,8 +82,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading || undefined}
       className={cn(
         buttonVariants({ variant, size, block }),
-        loading &&
-          'pointer-events-none text-transparent [&>*:not([data-spinner])]:opacity-0',
+        loading && 'pointer-events-none text-transparent [&>*:not([data-spinner])]:opacity-0',
         className,
       )}
       onClick={loading ? undefined : onClick}

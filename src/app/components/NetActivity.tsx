@@ -31,9 +31,12 @@ export function NetActivity({ pending, pendingAt }: { pending: number; pendingAt
         )}
         data-testid={shown ? 'net-activity' : undefined}
       />
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-50 flex justify-center">
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-50 flex justify-center"
+      >
         {slow ? (
-          <span className="animate-pop border-hairline bg-surface-2/95 text-muted flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold shadow-soft backdrop-blur">
+          <span className="animate-pop border-hairline bg-surface-2/95 text-muted shadow-soft flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold backdrop-blur">
             <IconWifiOff size={14} className="text-brand shrink-0" />
             {t('net.slow')}
           </span>
