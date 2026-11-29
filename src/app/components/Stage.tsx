@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AnyGameModule, Player, PlayerId } from '@/core/engine/types';
-import { useT } from '@/i18n';
+import { useErr, useT } from '@/i18n';
 import { play } from '@/lib/fx';
 import { useEnterOnChange, useWakeLock } from '@/lib/hooks';
 
@@ -20,6 +20,7 @@ import { useLocal } from '../local';
  */
 export function LocalStage() {
   const t = useT();
+  const errText = useErr();
   const { runner, module, act, tick } = useLocal();
   useLocal((s) => s.rev); // re-render on every change
   const [confirmed, setConfirmed] = useState<PlayerId | null>(null);
@@ -84,7 +85,7 @@ export function LocalStage() {
           mode="local"
           now={Date.now}
         />
-        {error && <Notice tone="danger">{t(`err.${error}`)}</Notice>}
+        {error && <Notice tone="danger">{errText(error)}</Notice>}
         {peek && (
           <Button
             variant="secondary"
@@ -113,7 +114,7 @@ export function LocalStage() {
         mode="local"
         now={Date.now}
       />
-      {error && <Notice tone="danger">{t(`err.${error}`)}</Notice>}
+      {error && <Notice tone="danger">{errText(error)}</Notice>}
       <Button variant="ghost" onClick={() => setPeekOpen(true)} data-testid="peek">
         <IconEye size={18} /> {t('pp.peek')}
       </Button>
@@ -153,6 +154,7 @@ export function OnlineStage({
   dispatch,
   now,
   lastError,
+  errorParams,
   errorAt,
 }: {
   module: AnyGameModule;
@@ -163,10 +165,12 @@ export function OnlineStage({
   dispatch: (a: unknown) => void;
   now: () => number;
   lastError: string | null;
+  errorParams?: Record<string, string | number> | null;
   /** when the error arrived: a repeated error code is a new event */
   errorAt: number | null;
 }) {
   const t = useT();
+  const errText = useErr();
   useWakeLock(true);
   const Play = module.screens.Play;
   // a rejected action: buzz and say why (for a few seconds), like pass & play does
@@ -188,7 +192,7 @@ export function OnlineStage({
     <div ref={stage} className="flex flex-col gap-3">
       {shown && (
         <div className="animate-pop" data-testid="game-error">
-          <Notice tone="danger">{t(`err.${shown}`)}</Notice>
+          <Notice tone="danger">{errText(shown, errorParams)}</Notice>
         </div>
       )}
       <Play

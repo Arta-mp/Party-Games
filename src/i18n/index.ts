@@ -43,6 +43,19 @@ export function useTm(): (m: Msg | null | undefined) => string {
   return useCallback((m) => (m ? t(m.k, m.p) : ''), [t]);
 }
 
+/**
+ * Text for an error: a short code from a reducer or the host (`not-your-turn` → `err.not-your-turn`)
+ * or a full message key from a game's validate() (`err.minPlayers`, `duet.err.two`) with its params.
+ */
+export function useErr(): (code: string, params?: Params | null) => string {
+  const t = useT();
+  return useCallback(
+    (code: string, params?: Params | null) =>
+      t(code.includes('.') ? code : `err.${code}`, params ?? undefined),
+    [t],
+  );
+}
+
 export function useNum(): (n: number) => string {
   const lang = useLang();
   return useCallback((n: number) => nf[lang].format(n), [lang]);

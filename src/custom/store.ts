@@ -32,16 +32,26 @@ interface CustomState {
 }
 
 const KEY = 'pg:custom';
-const stored = readJSON<unknown>(KEY, {});
-const parsed = z
-  .object({
-    packs: z.array(packSchema).catch([]).default([]),
-    infoRoles: z.array(infoRoleSchema).catch([]).default([]),
-    abilityRoles: z.array(abilityRoleSchema).catch([]).default([]),
-    scenarios: z.array(scenarioSchema).catch([]).default([]),
-  })
-  .catch({ packs: [], infoRoles: [], abilityRoles: [], scenarios: [] })
-  .parse(stored);
+const stored = readJSON<Record<string, unknown> | null>(KEY, {}) ?? {};
+
+/**
+ * Keeps every saved item that is still valid, one by one: a single item that no longer passes the
+ * schema (e.g. after an app update) must not wipe out all the others the next time we save.
+ */
+export function validItems<T>(schema: z.ZodType<T>, raw: unknown): T[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x) => {
+    const r = schema.safeParse(x);
+    return r.success ? [r.data] : [];
+  });
+}
+
+const parsed = {
+  packs: validItems(packSchema, stored.packs),
+  infoRoles: validItems(infoRoleSchema, stored.infoRoles),
+  abilityRoles: validItems(abilityRoleSchema, stored.abilityRoles),
+  scenarios: validItems(scenarioSchema, stored.scenarios),
+};
 
 const upsert = <T extends { id: string }>(list: T[], item: T) => [
   ...list.filter((x) => x.id !== item.id),

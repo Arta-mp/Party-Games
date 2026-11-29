@@ -126,6 +126,11 @@ export interface GameModule<Config = unknown, State = unknown, Action = unknown,
   away?(state: State, away: PlayerId[], ctx: Ctx): State;
   /** returns an i18n key when the config/player count is not playable */
   validate?(config: Config, playerCount: number): Msg | null;
+  /**
+   * action types the UI sends continuously in the background while the player types, draws or drags
+   * (not on a tap): the app doesn't show its "sending…" indicator for them
+   */
+  quietActions?: readonly string[];
   screens: {
     Setup?: ComponentType<SetupProps<Config>>;
     Play: ComponentType<PlayProps<View, Action>>;

@@ -325,6 +325,7 @@ export const esmFamil: GameModule<EsmConfig, EsmState, EsmAction, EsmView> = {
   },
   deadline: (s) => (s.phase !== 'write' ? null : s.local ? s.turnEndsAt : s.endsAt),
   validate: (_c, n) => (n < 2 ? { k: 'err.minPlayers', p: { n: 2 } } : null),
+  quietActions: ['answers'],
   screens: { Setup: EsmFamilSetup, Play: EsmFamilPlay },
 };
 

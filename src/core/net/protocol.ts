@@ -46,10 +46,20 @@ export const hostMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('welcome'), playerId: z.string(), now: z.number() }),
   z.object({ t: z.literal('lobby'), lobby: z.record(z.string(), z.unknown()), now: z.number() }),
   z.object({ t: z.literal('view'), gameId: z.string(), view: z.unknown(), rev: z.number(), now: z.number() }),
-  z.object({ t: z.literal('error'), code: z.string() }),
+  /** `code` is a short error code (`not-your-turn` → err.not-your-turn) or a full message key with params */
+  z.object({
+    t: z.literal('error'),
+    code: z.string(),
+    p: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  }),
   /** host transfer: full snapshot to the new host only */
   z.object({ t: z.literal('snapshot'), data: z.unknown() }),
   z.object({ t: z.literal('pong'), now: z.number() }),
+  /**
+   * the host finished handling an action. Most actions also cause a lobby/view/error reply; this one
+   * comes for every action, so a sender never waits on one the host had nothing to say about.
+   */
+  z.object({ t: z.literal('ack'), seq: z.number() }),
 ]);
 export type HostMsg = z.infer<typeof hostMsgSchema>;
 

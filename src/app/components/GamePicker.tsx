@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { AnyGameModule, GameMeta, Player, PlayMode } from '@/core/engine/types';
 import { FAMILIES, gamesOf, loadGame, playable } from '@/games/registry';
 import { useNum, useT, useTm } from '@/i18n';
@@ -159,20 +159,30 @@ export function GameConfigSheet({
   const [mod, setMod] = useState<AnyGameModule | null>(null);
   const [config, setConfig] = useState<unknown>(null);
   const [how, setHow] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // `initial` is read only when the sheet opens: online it is a fresh object on every lobby update
+  // (someone joins or gets ready), which must not throw away the settings being edited
+  const initialRef = useRef(initial);
+  initialRef.current = initial;
   useEffect(() => {
     if (!gameId) return;
     let alive = true;
     setMod(null);
-    void loadGame(gameId).then((m) => {
-      if (!alive) return;
-      setMod(m);
-      const parsed = m.configSchema.safeParse(initial);
-      setConfig(parsed.success ? parsed.data : m.defaultConfig);
-    });
+    setLoadFailed(false);
+    loadGame(gameId).then(
+      (m) => {
+        if (!alive) return;
+        setMod(m);
+        const parsed = m.configSchema.safeParse(initialRef.current);
+        setConfig(parsed.success ? parsed.data : m.defaultConfig);
+      },
+      () => alive && setLoadFailed(true),
+    );
     return () => {
       alive = false;
     };
-  }, [gameId, initial]);
+  }, [gameId, attempt]);
   const invalid = mod?.validate?.(config as never, playerCount) ?? null;
   const Setup = mod?.screens.Setup;
   return (
@@ -214,7 +224,15 @@ export function GameConfigSheet({
               <IconHelp size={18} /> {t('how.short')}
             </Button>
           </div>
-          {!mod && <Notice>{t('common.loading')}</Notice>}
+          {!mod && !loadFailed && <Notice>{t('common.loading')}</Notice>}
+          {loadFailed && (
+            <div className="flex flex-col gap-2">
+              <Notice tone="danger">{t('err.load-failed')}</Notice>
+              <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+                {t('common.retry')}
+              </Button>
+            </div>
+          )}
           {mod && Setup && (
             <Suspense fallback={null}>
               <Setup

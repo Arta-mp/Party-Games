@@ -36,6 +36,8 @@ let host: HostSession | null = null;
 let client: ClientSession | null = null;
 let transport: Transport | null = null;
 let moduleFor: string | null = null;
+/** the hello our session (re)sends to the host; kept up to date when the player renames themself */
+let myHello: Hello | null = null;
 
 function hello(): Hello {
   const id = useIdentity.getState();
@@ -43,11 +45,22 @@ function hello(): Hello {
 }
 
 export const useOnline = create<OnlineStore>((set, get) => {
+  // a new name (settings → change name) while in a room: tell the room, and use it on reconnects
+  useIdentity.subscribe((id, prev) => {
+    if (!id.name || id.name === prev.name) return;
+    if (myHello) myHello.name = id.name;
+    client?.lobbyAction({ type: 'rename', name: id.name });
+  });
   const onChange = (s: ClientState) => {
     set({ state: s });
     if (s.gameId && s.gameId !== moduleFor) {
       moduleFor = s.gameId;
-      void loadGame(s.gameId).then((m) => moduleFor === m.id && set({ module: m }));
+      const id = s.gameId;
+      loadGame(id).then(
+        (m) => moduleFor === m.id && set({ module: m }),
+        // download failed (bad signal): forget it so the next update from the host tries again
+        () => moduleFor === id && (moduleFor = null),
+      );
     }
     if (!s.gameId && get().module) {
       moduleFor = null;
@@ -76,7 +89,7 @@ export const useOnline = create<OnlineStore>((set, get) => {
 
   const startLoopback = (code: string, h: HostSession) => {
     host = h;
-    const hi = hello();
+    const hi = (myHello = hello());
     client = new ClientSession(h.localLink(hi), { hello: hi, onChange });
     set({ code, role: 'host', transportKind: transport?.kind ?? null });
     writeJSON(SESSION_KEY, { code, role: 'host' });
@@ -101,7 +114,7 @@ export const useOnline = create<OnlineStore>((set, get) => {
 
   const startClient = (code: string, seat?: string) => {
     transport = createTransport(useSettings.getState());
-    const hi = { ...hello(), ...(seat ? { playerId: seat } : {}) };
+    const hi = (myHello = { ...hello(), ...(seat ? { playerId: seat } : {}) });
     client = new ClientSession(transportLink(transport, code, hi), {
       hello: hi,
       onChange,
@@ -189,7 +202,11 @@ export const useOnline = create<OnlineStore>((set, get) => {
       set({ code: null, role: null, state: null, module: null });
     },
     lobbyAction: (a) => client?.lobbyAction(a),
-    gameAction: (a) => client?.gameAction(a),
+    gameAction: (a) => {
+      const type = (a as { type?: unknown } | null)?.type;
+      const quiet = typeof type === 'string' && !!get().module?.quietActions?.includes(type);
+      client?.gameAction(a, { quiet });
+    },
     now: () => client?.now() ?? Date.now(),
   };
 });

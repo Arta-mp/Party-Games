@@ -209,12 +209,23 @@ export class HostSession {
     const player = this.peers.get(peer);
     if (!player) return this.send(peer, { t: 'error', code: 'not-joined' });
     const env = msg.action;
-    if (env.scope === 'lobby') return void this.onLobbyAction(player, env.a);
+    const ack = () => this.send(peer, { t: 'ack', seq: msg.seq });
+    if (env.scope === 'lobby') {
+      void this.onLobbyAction(player, env.a)
+        .catch((err: unknown) => {
+          // e.g. the game's code couldn't be downloaded (offline): tell the sender instead of hanging
+          console.error(err);
+          this.send(peer, { t: 'error', code: 'load-failed' });
+        })
+        .finally(ack);
+      return;
+    }
     if (!this.runner || this.lobby.status !== 'playing')
       return this.send(peer, { t: 'error', code: 'no-game' });
     const r = this.runner.dispatch(env.a, player, this.deps.now());
     if (!r.ok) return this.send(peer, { t: 'error', code: r.error });
     if (r.changed) this.afterGameChange();
+    ack();
   }
 
   private onHello(peer: string, msg: Extract<ClientMsg, { t: 'hello' }>) {
@@ -331,11 +342,14 @@ export class HostSession {
           return this.sendTo(l.hostId, { t: 'error', code: canStart(l) });
         if (!l.game) return;
         const mod = await this.deps.loadGame(l.game.id);
+        // a second tap (or a "next" racing a "start") while the game code was loading: start only once
+        if (this.stopped || (this.lobby.status === 'playing' && (a.type === 'start' || !this.lobby.result)))
+          return;
         const players: Player[] = this.lobby.players
           .filter((p) => p.connected)
           .map((p) => ({ id: p.id, name: p.name }));
         const invalid = mod.validate?.(l.game.config as never, players.length);
-        if (invalid) return this.sendTo(l.hostId, { t: 'error', code: invalid.k });
+        if (invalid) return this.sendTo(l.hostId, { t: 'error', code: invalid.k, p: invalid.p });
         this.runner = GameRunner.create(mod, players, l.game.config, {
           seed: this.deps.seed?.() ?? randomSeed(),
           now,
