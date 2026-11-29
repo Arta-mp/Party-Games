@@ -1,3 +1,4 @@
+import { relayBuses, withRelayFallback } from './relay';
 import { PeerTransport, type RoomLink } from './transport';
 
 export type TrysteroStrategy = 'nostr' | 'mqtt' | 'torrent';
@@ -67,6 +68,7 @@ export async function prewarmTrystero(opts: TrysteroOptions): Promise<void> {
     if (warm !== mine) return; // settings changed meanwhile
     const room = lib.joinRoom({ ...roomConfig(opts), passive: true }, 'warmup');
     mine.leave = () => void room.leave();
+    relayBuses(); // open the fallback relay connections too
   } catch {
     if (warm === mine) warm = null;
   }
@@ -75,6 +77,8 @@ export async function prewarmTrystero(opts: TrysteroOptions): Promise<void> {
 /**
  * Serverless WebRTC via Trystero. Signalling goes over public Nostr relays / MQTT brokers /
  * WebTorrent trackers (switchable in settings if one of them is filtered). Loaded lazily.
+ * Phones that can't reach each other directly (mobile CGNAT, isolated Wi-Fi) talk through the
+ * encrypted relay fallback (./relay.ts) instead of hanging on "connecting".
  */
 export function trysteroLink(opts: TrysteroOptions) {
   return async (roomCode: string): Promise<RoomLink> => {
@@ -82,7 +86,7 @@ export function trysteroLink(opts: TrysteroOptions) {
     const room = lib.joinRoom(roomConfig(opts), `room-${roomCode}`);
     const action = room.makeAction<string>('pg');
     const self = await room.getSelf();
-    return {
+    const directLink: RoomLink = {
       selfId: self.peerId,
       send: (data, to) =>
         void action.send(JSON.stringify(data), { target: to ?? null }).catch(() => undefined),
@@ -98,6 +102,7 @@ export function trysteroLink(opts: TrysteroOptions) {
       onPeerLeave: (cb) => room.onPeerLeave((c) => cb(c.peerId)),
       close: () => void room.leave(),
     };
+    return withRelayFallback(directLink, roomCode, relayBuses());
   };
 }
 
