@@ -4,7 +4,7 @@ import { useIdentity } from '@/core/identity/store';
 import { CODE_RE, normalizeCode } from '@/core/net/code';
 import { FAMILIES, gamesOf } from '@/games/registry';
 import { useNum, useT } from '@/i18n';
-import { Avatar, Badge, Button, Card, Screen, SectionTitle, Sheet, TextField } from '@/ui/kit';
+import { Avatar, Badge, Button, Card, Notice, Screen, SectionTitle, Sheet, TextField } from '@/ui/kit';
 import { IconGlobe, IconKey, IconPencil, IconPhone, IconSettings, IconSparkles } from '@/ui/icons';
 import { GameCard } from '../components/GamePicker';
 import { useSettings } from '../settings';
@@ -18,6 +18,7 @@ export function Home() {
   const [joinOpen, setJoinOpen] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [createFailed, setCreateFailed] = useState(false);
   const [how, setHow] = useState<string | null>(null);
   const valid = CODE_RE.test(code);
   const total = FAMILIES.reduce((s, f) => s + gamesOf(f.id).length, 0);
@@ -61,15 +62,21 @@ export function Home() {
         <Button
           size="xl"
           block
-          disabled={busy}
+          loading={busy}
           data-testid="create-lobby"
           className="h-[4.5rem] justify-start gap-3 px-5 text-start"
           onClick={async () => {
             setBusy(true);
-            const { useOnline } = await import('../online');
-            const c = await useOnline.getState().createLobby();
-            setBusy(false);
-            nav(`/lobby/${c}`);
+            setCreateFailed(false);
+            try {
+              const { useOnline } = await import('../online');
+              const c = await useOnline.getState().createLobby();
+              nav(`/lobby/${c}`);
+            } catch {
+              setCreateFailed(true);
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           <span className="grid size-11 place-items-center rounded-xl bg-black/10">
@@ -80,6 +87,11 @@ export function Home() {
             <span className="text-sm font-semibold opacity-75">{t('home.createHint')}</span>
           </span>
         </Button>
+        {createFailed && (
+          <div role="alert" className="animate-pop">
+            <Notice tone="danger">{t('home.createFailed')}</Notice>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <ActionTile
             icon={<IconKey size={22} />}
