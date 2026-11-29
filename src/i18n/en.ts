@@ -14,6 +14,7 @@ export const en: Record<keyof typeof fa, string> = {
   'common.prev': 'Back',
   'common.home': 'Home',
   'common.loading': 'Loading…',
+  'common.retry': 'Try again',
   'common.holdToSee': 'Hold to see',
   'common.releaseToHide': 'Release to hide',
   'common.noTimer': 'No timer',
@@ -323,6 +324,8 @@ export const en: Record<keyof typeof fa, string> = {
   'err.not-joined': 'You haven’t joined the lobby yet',
   'err.too-many-roles': 'More roles than players',
   'err.not-your-turn': 'It’s not your turn',
+  'err.load-failed': 'Couldn’t load the game. Check your internet and try again',
+  'err.internal': 'Something went wrong. Try again',
 
   'packs.title': 'Content packs',
   'roles.extraInfo': 'Extra roles (custom)',

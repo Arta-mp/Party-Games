@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { cleanName, validateName } from '@/core/identity/identity';
 import { useIdentity } from '@/core/identity/store';
+import type { Msg } from '@/core/engine/types';
 import { META, type GameId } from '@/games/meta';
-import { useNum, useT } from '@/i18n';
+import { useNum, useT, useTm } from '@/i18n';
 import {
   IconClose,
   IconCrown,
@@ -44,7 +45,10 @@ export function LocalSetup() {
   const [draft, setDraft] = useState('');
   const [picker, setPicker] = useState(false);
   const [configFor, setConfigFor] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** why the game couldn't start, and for which setup (it's stale once players or the game change) */
+  const [failed, setFailed] = useState<{ msg: Msg; setup: string } | null>(null);
+  const [starting, setStarting] = useState(false);
+  const tm = useTm();
   const [how, setHow] = useState(false);
 
   useEffect(() => {
@@ -60,6 +64,8 @@ export function LocalSetup() {
   }, [local.restored]);
 
   const names = local.names;
+  const setupKey = `${names.join('|')}#${local.gameId ?? ''}#${JSON.stringify(local.config ?? null)}`;
+  const error = failed?.setup === setupKey ? failed.msg : null;
   const nameErr = draft ? validateName(draft) : null;
   const dup = names.includes(cleanName(draft));
   const add = () => {
@@ -79,25 +85,35 @@ export function LocalSetup() {
       onBack={() => nav('/')}
       family={meta?.family}
       footer={
-        <Button
-          size="xl"
-          block
-          disabled={!local.gameId}
-          data-testid="local-start"
-          onClick={async () => {
-            const err = await local.start();
-            setError(err);
-            if (!err) nav('/local/play');
-          }}
-        >
-          {local.gameId ? (
-            <>
-              <IconPlay size={22} /> {t('lobby.start')}
-            </>
-          ) : (
-            t('lobby.pickFirst')
+        <div className="flex flex-col gap-2">
+          {error && (
+            <div role="alert" className="animate-pop" data-testid="local-error">
+              <Notice tone="danger">{tm(error)}</Notice>
+            </div>
           )}
-        </Button>
+          <Button
+            size="xl"
+            block
+            disabled={!local.gameId}
+            loading={starting}
+            data-testid="local-start"
+            onClick={async () => {
+              setStarting(true);
+              const err = await local.start();
+              setStarting(false);
+              setFailed(err ? { msg: err, setup: setupKey } : null);
+              if (!err) nav('/local/play');
+            }}
+          >
+            {local.gameId ? (
+              <>
+                <IconPlay size={22} /> {t('lobby.start')}
+              </>
+            ) : (
+              t('lobby.pickFirst')
+            )}
+          </Button>
+        </div>
       }
     >
       <Notice>{t('local.intro')}</Notice>
@@ -181,7 +197,6 @@ export function LocalSetup() {
       <Button variant="outline" onClick={() => setPicker(true)} data-testid="pick-game">
         <IconGamepad size={20} /> {meta ? t('lobby.changeGame') : t('lobby.pickGame')}
       </Button>
-      {error && <Notice tone="danger">{t(error)}</Notice>}
       {local.session.round > 0 && (
         <>
           <SectionTitle>{t('results.session', { n: local.session.round })}</SectionTitle>

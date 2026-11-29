@@ -89,7 +89,9 @@ export class GameRunner {
       return { ok: true, changed };
     } catch (err) {
       if (err instanceof GameError) return { ok: false, error: err.code };
-      throw err;
+      // a bug in a game must not take the whole room down (or throw on every timer tick)
+      console.error(err);
+      return { ok: false, error: 'internal' };
     }
   }
 
@@ -123,8 +125,8 @@ export class GameRunner {
       this.state = next;
       return true;
     } catch (err) {
-      if (err instanceof GameError) return false;
-      throw err;
+      if (!(err instanceof GameError)) console.error(err);
+      return false;
     }
   }
 

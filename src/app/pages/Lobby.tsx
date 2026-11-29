@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import { canStart } from '@/core/lobby/lobby';
 import { HOST_GRACE_MS } from '@/core/lobby/client';
 import { META, type GameId } from '@/games/meta';
-import { useNum, useT } from '@/i18n';
+import { useErr, useNum, useT } from '@/i18n';
 import { play } from '@/lib/fx';
 import { useTicker } from '@/lib/hooks';
 import {
@@ -64,6 +64,7 @@ export function JoinPage() {
 export function LobbyPage() {
   const t = useT();
   const num = useNum();
+  const errText = useErr();
   const nav = useNavigate();
   const { code = '' } = useParams();
   const store = useOnline();
@@ -260,6 +261,7 @@ export function LobbyPage() {
             dispatch={(a) => store.gameAction(a)}
             now={store.now}
             lastError={state.lastError}
+            errorParams={state.errorParams}
             errorAt={state.errorAt}
           />
         ) : (
@@ -379,7 +381,7 @@ export function LobbyPage() {
       {activity}
       {hostLost}
       {notice}
-      {state.lastError && <Notice tone="danger">{t(`err.${state.lastError}`)}</Notice>}
+      {state.lastError && <Notice tone="danger">{errText(state.lastError, state.errorParams)}</Notice>}
 
       <Card className="animate-pop flex flex-col items-center gap-3 overflow-hidden text-center">
         <span className="text-muted text-sm font-bold">{t('lobby.code')}</span>

@@ -357,6 +357,7 @@ export const drawing: GameModule<DrawConfig, DrawState, DrawAction, DrawView> = 
     };
   },
   away: awayDraw,
+  quietActions: ['stroke'],
   pending: (s) => ((s.phase === 'draw' || s.phase === 'choose') && s.local ? [drawerOf(s)] : []),
   deadline: (s) => (s.phase === 'draw' ? Math.min(s.endsAt ?? Infinity, ...s.hintTimes) : null),
   validate: (_c, n) => (n < 3 ? { k: 'err.minPlayers', p: { n: 3 } } : null),

@@ -152,7 +152,7 @@ export function ResultsView({
               <div key={r.playerId + r.label} className="flex items-center gap-2.5">
                 <Avatar name={name(r.playerId)} size={30} />
                 <span className="min-w-0 flex-1 truncate font-semibold">{name(r.playerId)}</span>
-                <span className="text-sm font-bold">{r.label}</span>
+                <span className="text-sm font-bold">{r.label.replace(/\d+/g, (d) => num(Number(d)))}</span>
                 {result.scores[r.playerId] ? (
                   <Badge className="border-accent/30 bg-accent/15 text-text tabular">
                     +{num(result.scores[r.playerId]!)}

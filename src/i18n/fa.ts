@@ -13,6 +13,7 @@ export const fa = {
   'common.prev': 'قبلی',
   'common.home': 'صفحه‌ی اصلی',
   'common.loading': 'در حال بارگذاری…',
+  'common.retry': 'دوباره امتحان کن',
   'common.holdToSee': 'نگه دار تا ببینی',
   'common.releaseToHide': 'رها کنی، مخفی می‌شود',
   'common.noTimer': 'بدون تایمر',
@@ -325,6 +326,8 @@ export const fa = {
   'err.not-joined': 'هنوز وارد لابی نشده‌ای',
   'err.too-many-roles': 'تعداد نقش‌ها از بازیکن‌ها بیشتر است',
   'err.not-your-turn': 'نوبت تو نیست',
+  'err.load-failed': 'بارگیری بازی نشد؛ اینترنت را بررسی کن و دوباره امتحان کن',
+  'err.internal': 'خطایی پیش آمد؛ دوباره امتحان کن',
 
   // ---------------------------------------------------------------- packs & roles
   'packs.title': 'پک‌های محتوا',

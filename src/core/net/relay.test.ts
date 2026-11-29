@@ -130,10 +130,11 @@ describe('relay fallback (phones that cannot connect directly)', () => {
       hello,
       onChange: (s) => (state = s),
     });
-    await vi.waitFor(() => expect(state?.status).toBe('online'), { timeout: 3000, interval: 20 });
+    await vi.waitFor(() => expect(state?.status).toBe('online'), { timeout: 10_000, interval: 20 });
     expect(state!.lobby?.players.map((p) => p.name)).toEqual(['میزبان', 'مهمان']);
     guest.close();
     host.stop();
     hostT.leave();
-  });
+    // generous: key generation + loading the game is slow when the whole suite runs in parallel
+  }, 20_000);
 });

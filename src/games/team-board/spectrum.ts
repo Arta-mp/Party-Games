@@ -259,6 +259,7 @@ export const spectrum: GameModule<SpecConfig, SpecState, SpecAction, SpecView> =
   },
   pending: (s) => (s.phase === 'clue' ? [psychicOf(s)] : []),
   away: awaySpec,
+  quietActions: ['dial'],
   // teams: each team needs a psychic and someone to turn the dial
   validate: (c, n) => {
     const min = c.mode === 'teams' ? 4 : 3;

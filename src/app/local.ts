@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { GameRunner, type RunnerSnapshot } from '@/core/engine/runner';
 import { randomSeed } from '@/core/engine/rng';
-import type { AnyGameModule, GameResult, Player, PlayerId } from '@/core/engine/types';
+import type { AnyGameModule, GameResult, Msg, Player, PlayerId } from '@/core/engine/types';
 import { applyResult, type LobbyState } from '@/core/lobby/lobby';
 import { loadGame } from '@/games/registry';
 import { readJSON, writeJSON } from '@/lib/storage';
@@ -22,10 +22,11 @@ interface LocalStore {
   restored: boolean;
   setNames(names: string[]): void;
   select(gameId: string, config: unknown): Promise<void>;
-  start(): Promise<string | null>;
+  /** null when the game started, otherwise why not */
+  start(): Promise<Msg | null>;
   act(actor: PlayerId, action: unknown): string | null;
   tick(now: number): void;
-  next(): Promise<string | null>;
+  next(): Promise<Msg | null>;
   toSetup(): void;
   restore(): Promise<void>;
 }
@@ -97,11 +98,16 @@ export const useLocal = create<LocalStore>((set, get) => {
     },
     async start() {
       const { gameId, config, names } = get();
-      if (!gameId) return 'err.noGame';
-      const module = await loadGame(gameId);
+      if (!gameId) return { k: 'err.noGame' };
+      let module: AnyGameModule;
+      try {
+        module = await loadGame(gameId);
+      } catch {
+        return { k: 'err.load-failed' };
+      }
       const players = playersOf(names);
       const invalid = module.validate?.(config as never, players.length);
-      if (invalid) return invalid.k;
+      if (invalid) return invalid;
       const runner = GameRunner.create(module, players, config, {
         seed: randomSeed(),
         now: Date.now(),

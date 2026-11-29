@@ -43,6 +43,8 @@ export interface ClientState {
   /** host clock − local clock */
   offset: number;
   lastError: string | null;
+  /** values for the error message's placeholders (e.g. the minimum player count) */
+  errorParams: Record<string, string | number> | null;
   /** local time of the last error (a repeated error code is still a new event) */
   errorAt: number | null;
   hostLostAt: number | null;
@@ -78,6 +80,7 @@ export class ClientSession {
     rev: -1,
     offset: 0,
     lastError: null,
+    errorParams: null,
     errorAt: null,
     hostLostAt: null,
     hostSeen: false,
@@ -122,7 +125,8 @@ export class ClientSession {
     if (!parsed.success) return;
     const msg = parsed.data;
     const offset = 'now' in msg ? msg.now - this.localNow() : this.state.offset;
-    if (msg.t === 'lobby' || msg.t === 'view' || msg.t === 'error' || msg.t === 'welcome') this.settle();
+    if (msg.t === 'lobby' || msg.t === 'view' || msg.t === 'error' || msg.t === 'welcome' || msg.t === 'ack')
+      this.settle();
     switch (msg.t) {
       case 'welcome':
         this.opts.hello.playerId = msg.playerId;
@@ -151,7 +155,7 @@ export class ClientSession {
       case 'error':
         if (msg.code === 'kicked' || msg.code === 'locked' || msg.code === 'in-game' || msg.code === 'full')
           this.set({ status: msg.code });
-        else this.set({ lastError: msg.code, errorAt: this.localNow() });
+        else this.set({ lastError: msg.code, errorParams: msg.p ?? null, errorAt: this.localNow() });
         break;
       case 'snapshot':
         this.opts.onPromote?.({ kind: 'snapshot', data: msg.data as HostSnapshot });
@@ -199,8 +203,10 @@ export class ClientSession {
     this.electionTimer = null;
   }
 
-  send(env: Envelope) {
+  /** 	rack: count it as waiting for a reply (false for background syncs such as typing) */
+  send(env: Envelope, track = true) {
     this.link.send({ t: 'action', action: env, seq: ++this.seq });
+    if (!track) return;
     this.set({ pending: this.state.pending + 1, pendingAt: this.state.pendingAt ?? this.localNow() });
     this.clearPendingTimer();
     this.pendingTimer = setTimeout(() => this.settle(), PENDING_GIVE_UP_MS);
@@ -221,8 +227,8 @@ export class ClientSession {
     this.send({ scope: 'lobby', a });
   }
 
-  gameAction(a: unknown) {
-    this.send({ scope: 'game', a });
+  gameAction(a: unknown, opts: { quiet?: boolean } = {}) {
+    this.send({ scope: 'game', a }, !opts.quiet);
   }
 
   close() {

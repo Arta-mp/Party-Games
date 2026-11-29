@@ -141,7 +141,8 @@ export const uniqueClue: GameModule<UniqueConfig, UniqueState, UniqueAction, Uni
       case 'clue': {
         if (s.phase !== 'clues' || actor === guesser || s.clues[actor]) return state;
         // one word only
-        const word = action.text.split(/\s+/)[0]!;
+        const word = action.text.trim().split(/\s+/)[0]!;
+        if (!word) return state;
         s.clues[actor] = word;
         if (allClues(s)) toGuess(s);
         return s;
