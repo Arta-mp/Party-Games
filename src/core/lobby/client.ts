@@ -46,7 +46,16 @@ export interface ClientState {
   /** local time of the last error (a repeated error code is still a new event) */
   errorAt: number | null;
   hostLostAt: number | null;
+  /** the host's peer has been seen (we're past "finding the host", now joining) */
+  hostSeen: boolean;
+  /** actions sent and not yet answered (any lobby/view/error reply settles them) */
+  pending: number;
+  /** local time the oldest unanswered action was sent */
+  pendingAt: number | null;
 }
+
+/** an action with no reply after this long is given up on (the host may simply have had nothing to say) */
+export const PENDING_GIVE_UP_MS = 10_000;
 
 export type Promotion = { kind: 'snapshot'; data: HostSnapshot } | { kind: 'election'; lobby: LobbyState };
 
@@ -71,8 +80,12 @@ export class ClientSession {
     lastError: null,
     errorAt: null,
     hostLostAt: null,
+    hostSeen: false,
+    pending: 0,
+    pendingAt: null,
   };
   private seq = 0;
+  private pendingTimer: ReturnType<typeof setTimeout> | null = null;
   private subs: Unsubscribe[] = [];
   private electionTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -109,6 +122,7 @@ export class ClientSession {
     if (!parsed.success) return;
     const msg = parsed.data;
     const offset = 'now' in msg ? msg.now - this.localNow() : this.state.offset;
+    if (msg.t === 'lobby' || msg.t === 'view' || msg.t === 'error' || msg.t === 'welcome') this.settle();
     switch (msg.t) {
       case 'welcome':
         this.opts.hello.playerId = msg.playerId;
@@ -150,12 +164,14 @@ export class ClientSession {
 
   private hostUp() {
     this.stopElection();
-    if (this.state.status === 'host-lost') this.set({ status: 'connecting', hostLostAt: null });
+    if (this.state.status === 'host-lost') this.set({ status: 'connecting', hostLostAt: null, hostSeen: true });
+    else if (!this.state.hostSeen) this.set({ hostSeen: true });
   }
 
   private hostDown() {
     if (this.state.status === 'kicked') return;
-    this.set({ status: 'host-lost', hostLostAt: this.localNow() });
+    this.clearPendingTimer();
+    this.set({ status: 'host-lost', hostLostAt: this.localNow(), pending: 0, pendingAt: null });
     this.stopElection();
     const grace = this.opts.graceMs ?? HOST_GRACE_MS;
     this.electionTimer = setInterval(() => this.checkElection(grace), Math.min(1000, grace / 4));
@@ -184,6 +200,20 @@ export class ClientSession {
 
   send(env: Envelope) {
     this.link.send({ t: 'action', action: env, seq: ++this.seq });
+    this.set({ pending: this.state.pending + 1, pendingAt: this.state.pendingAt ?? this.localNow() });
+    this.clearPendingTimer();
+    this.pendingTimer = setTimeout(() => this.settle(), PENDING_GIVE_UP_MS);
+  }
+
+  /** a reply arrived (or we gave up waiting): nothing is in flight any more */
+  private settle() {
+    this.clearPendingTimer();
+    if (this.state.pending) this.set({ pending: 0, pendingAt: null });
+  }
+
+  private clearPendingTimer() {
+    if (this.pendingTimer) clearTimeout(this.pendingTimer);
+    this.pendingTimer = null;
   }
 
   lobbyAction(a: LobbyAction) {
@@ -196,6 +226,7 @@ export class ClientSession {
 
   close() {
     this.stopElection();
+    this.clearPendingTimer();
     for (const u of this.subs.splice(0)) u();
     this.link.close();
   }

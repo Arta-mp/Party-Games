@@ -222,6 +222,11 @@ export const en: Record<keyof typeof fa, string> = {
   'lobby.makeHost': 'Make host',
   'lobby.stopGame': 'Stop game',
   'lobby.connecting': 'Connecting…',
+  'join.step.find': 'Finding the host',
+  'join.step.enter': 'Joining the room',
+  'net.sending': 'Sending…',
+  'net.slow': 'Slow connection, hang on…',
+  'home.createFailed': 'Couldn’t create the room. Check your internet and try again',
   'lobby.connectingHint': 'Looking for the host via {via}',
   'lobby.connectTroubleshoot':
     'Taking long? Make sure the host keeps the lobby open. If it still fails, switch the connection method in settings (everyone must use the same one) or use “One phone”.',

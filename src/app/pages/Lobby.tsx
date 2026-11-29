@@ -4,6 +4,7 @@ import { canStart } from '@/core/lobby/lobby';
 import { HOST_GRACE_MS } from '@/core/lobby/client';
 import { META, type GameId } from '@/games/meta';
 import { useNum, useT } from '@/i18n';
+import { play } from '@/lib/fx';
 import { useTicker } from '@/lib/hooks';
 import {
   IconBan,
@@ -42,6 +43,7 @@ import { GameCard, GameConfigSheet, GamePicker } from '../components/GamePicker'
 import { HowTo } from '../components/HowTo';
 import { Qr } from '../components/Qr';
 import { Awards, ResultsView, Scoreboard } from '../components/Results';
+import { JoinProgress, NetActivity } from '../components/NetActivity';
 import { OnlineStage } from '../components/Stage';
 
 export function inviteLink(code: string) {
@@ -74,6 +76,22 @@ export function LobbyPage() {
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [showQr, setShowQr] = useState(true);
   const [since] = useState(() => Date.now());
+  /** what the ready button shows before the host confirms it (optimistic: a tap feels instant) */
+  const [optReady, setOptReady] = useState<boolean | null>(null);
+  /** which host action is waiting for its reply (its button shows a spinner meanwhile) */
+  const [busy, setBusy] = useState<'start' | 'next' | 'toLobby' | null>(null);
+  const pending = state?.pending ?? 0;
+  useEffect(() => {
+    // the reply arrived (or we gave up): the room's real state takes over again
+    if (pending === 0) {
+      setOptReady(null);
+      setBusy(null);
+    }
+  }, [pending]);
+  const hostAction = (type: 'start' | 'next' | 'toLobby') => {
+    setBusy(type);
+    store.lobbyAction({ type });
+  };
 
   useEffect(() => {
     if (store.code !== code) void store.resume(code);
@@ -130,6 +148,7 @@ export function LobbyPage() {
           <p className="text-muted max-w-xs leading-7">
             {t('lobby.connectingHint', { via: store.transportKind ?? '' })}
           </p>
+          <JoinProgress hostSeen={!!state?.hostSeen} since={since} />
           {slow && <Notice tone="info">{t('lobby.connectTroubleshoot')}</Notice>}
           <Button variant="secondary" onClick={() => nav('/settings')}>
             <IconSettings size={18} /> {t('settings.network')}
@@ -145,6 +164,8 @@ export function LobbyPage() {
   const connected = lobby.players.filter((p) => p.connected).length;
   const startState = canStart(lobby);
   const meP = lobby.players.find((p) => p.id === me);
+  const imReady = optReady ?? !!meP?.ready;
+  const activity = <NetActivity pending={pending} pendingAt={state.pendingAt} />;
 
   const hostLost =
     state.status === 'host-lost' ? (
@@ -192,13 +213,19 @@ export function LobbyPage() {
         footer={
           lobby.result && isHost ? (
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" onClick={() => store.lobbyAction({ type: 'next' })} data-testid="next-round">
+              <Button
+                size="lg"
+                loading={busy === 'next'}
+                onClick={() => hostAction('next')}
+                data-testid="next-round"
+              >
                 <IconRepeat size={20} /> {t('results.next')}
               </Button>
               <Button
                 variant="secondary"
                 size="lg"
-                onClick={() => store.lobbyAction({ type: 'toLobby' })}
+                loading={busy === 'toLobby'}
+                onClick={() => hostAction('toLobby')}
                 data-testid="to-lobby"
               >
                 {t('results.toLobby')}
@@ -209,6 +236,7 @@ export function LobbyPage() {
           ) : undefined
         }
       >
+        {activity}
         {hostLost}
         {lobby.notice === 'hostHandedOver' && notice}
         {!lobby.result && offline.length > 0 && (
@@ -240,7 +268,8 @@ export function LobbyPage() {
         {isHost && !lobby.result && (
           <Button
             variant="ghost"
-            onClick={() => store.lobbyAction({ type: 'toLobby' })}
+            loading={busy === 'toLobby'}
+            onClick={() => hostAction('toLobby')}
             className="text-danger mt-4"
           >
             <IconStop size={18} /> {t('lobby.stopGame')}
@@ -308,7 +337,8 @@ export function LobbyPage() {
             size="xl"
             block
             disabled={startState !== 'ok'}
-            onClick={() => store.lobbyAction({ type: 'start' })}
+            loading={busy === 'start'}
+            onClick={() => hostAction('start')}
             data-testid="start-game"
           >
             {startState === 'no-game' ? (
@@ -325,13 +355,19 @@ export function LobbyPage() {
           <Button
             size="xl"
             block
-            variant={meP?.ready ? 'success' : 'primary'}
-            onClick={() => store.lobbyAction({ type: 'ready', ready: !meP?.ready })}
+            variant={imReady ? 'success' : 'primary'}
+            aria-pressed={imReady}
+            onClick={() => {
+              // optimistic: flip at once, the host's lobby update confirms it (or puts it back)
+              setOptReady(!imReady);
+              play('tap');
+              store.lobbyAction({ type: 'ready', ready: !imReady });
+            }}
             data-testid="ready"
           >
-            {meP?.ready ? (
+            {imReady ? (
               <>
-                <IconCheck size={22} /> {t('lobby.imReady')}
+                <IconCheck size={22} className="animate-pop-in" /> {t('lobby.imReady')}
               </>
             ) : (
               t('lobby.ready')
@@ -340,6 +376,7 @@ export function LobbyPage() {
         )
       }
     >
+      {activity}
       {hostLost}
       {notice}
       {state.lastError && <Notice tone="danger">{t(`err.${state.lastError}`)}</Notice>}
@@ -398,7 +435,7 @@ export function LobbyPage() {
       </SectionTitle>
       <div className="stagger flex flex-col gap-2" data-testid="player-list">
         {lobby.players.map((p) => {
-          const ready = p.id === lobby.hostId || p.ready;
+          const ready = p.id === lobby.hostId || (p.id === me ? imReady : p.ready);
           return (
             <PlayerChip
               key={p.id}

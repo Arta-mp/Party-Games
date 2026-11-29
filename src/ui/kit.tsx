@@ -52,19 +52,57 @@ export const buttonVariants = cva(
   },
 );
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>;
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
+  VariantProps<typeof buttonVariants> & {
+    /**
+     * waiting for something that may take a while or fail: the label fades out for a spinner, the
+     * button keeps its size (no layout jump) and ignores further taps, but stays at full strength
+     * (it isn't disabled, it's working)
+     */
+    loading?: boolean;
+  };
+
+const SPINNER_TONE: Record<string, string> = {
+  primary: 'text-accent-ink',
+  secondary: 'text-text',
+  ghost: 'text-text',
+  outline: 'text-accent',
+  danger: 'text-white',
+  success: 'text-bg',
+};
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant, size, block, type = 'button', ...props },
+  { className, variant, size, block, type = 'button', loading = false, onClick, children, ...props },
   ref,
 ) {
   return (
     <button
       ref={ref}
       type={type}
-      className={cn(buttonVariants({ variant, size, block }), className)}
+      aria-busy={loading || undefined}
+      className={cn(
+        buttonVariants({ variant, size, block }),
+        loading &&
+          'pointer-events-none text-transparent [&>*:not([data-spinner])]:opacity-0',
+        className,
+      )}
+      onClick={loading ? undefined : onClick}
       {...props}
-    />
+    >
+      {children}
+      {loading && (
+        <span
+          aria-hidden
+          data-spinner
+          className={cn(
+            'animate-pop-in absolute inset-0 grid place-items-center',
+            SPINNER_TONE[variant ?? 'primary'],
+          )}
+        >
+          <span className="btn-spinner size-6 rounded-full border-[3px] border-current border-t-transparent" />
+        </span>
+      )}
+    </button>
   );
 });
 
