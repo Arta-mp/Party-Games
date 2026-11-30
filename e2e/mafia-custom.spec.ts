@@ -2,6 +2,20 @@ import { expect, test } from '@playwright/test';
 import LZString from 'lz-string';
 import { asUser, holdAndRead, pickGame, release, setupLocal, shot } from './helpers';
 
+test('spy roles and packs: "new" opens an editor (used to blank the whole app)', async ({ page }) => {
+  await asUser(page, 'آرتا');
+  await page.goto('./#/custom');
+  await page.getByRole('radio', { name: 'نقش جاسوس' }).click();
+  await page.getByTestId('new-info').click();
+  await expect(page.getByTestId('info-editor')).toBeVisible();
+  await page.getByTestId('info-editor').getByRole('textbox').first().fill('ناظر');
+  await page.getByTestId('info-save').click();
+  await expect(page.getByText('ناظر')).toBeVisible();
+  await page.getByRole('radio', { name: 'پک‌ها' }).click();
+  await page.getByTestId('new-pack').click();
+  await expect(page.getByTestId('pack-editor')).toBeVisible();
+});
+
 test('role editor: build a custom night role step by step and see it in mafia setup', async ({ page }) => {
   await asUser(page, 'آرتا');
   await page.goto('./#/custom');

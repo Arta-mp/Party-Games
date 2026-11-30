@@ -2,6 +2,9 @@
 export const fa = {
   // ---------------------------------------------------------------- app / common
   'app.name': 'بازی‌های گروهی',
+  'app.crashed': 'این صفحه به مشکل خورد',
+  'app.crashedHint': 'برگرد و دوباره امتحان کن؛ اگر تکرار شد، برنامه را دوباره باز کن.',
+  'app.reload': 'بارگذاری دوباره',
   'common.back': 'بازگشت',
   'common.confirm': 'تأیید',
   'common.cancel': 'انصراف',
@@ -278,6 +281,14 @@ export const fa = {
   // ---------------------------------------------------------------- settings
   'settings.title': 'تنظیمات',
   'settings.look': 'ظاهر و صدا',
+  'theme.dark': 'تیره',
+  'theme.light': 'روشن',
+  'theme.amoled': 'سیاه مطلق',
+  'theme.ocean': 'اقیانوس',
+  'theme.forest': 'جنگل',
+  'theme.sunset': 'غروب',
+  'theme.sand': 'کاغذی',
+  'settings.amoledHint': 'سیاه مطلق روی صفحه‌های OLED باتری کمتری مصرف می‌کند',
   'settings.theme': 'تم',
   'settings.dark': 'تیره',
   'settings.light': 'روشن',

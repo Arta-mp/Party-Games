@@ -101,7 +101,7 @@ export function ResultsView({
         <span
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -top-24 h-48 rounded-full opacity-60 blur-3xl"
-          style={{ background: 'color-mix(in oklab, var(--accent) 35%, transparent)' }}
+          style={{ background: 'rgb(var(--accent-rgb) / 35%)' }}
         />
         <span
           className={cn(
