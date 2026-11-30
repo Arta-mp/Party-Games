@@ -409,8 +409,23 @@ function InfoRoleEditor({ initial, onDone }: { initial: InfoRole | null; onDone:
   const t = useT();
   const save = useCustom((s) => s.saveInfoRole);
   const saved = useCustom((s) => s.infoRoles);
+  // a new role starts with an empty name, which the schema (rightly) rejects: build the draft directly,
+  // never with .parse() (that threw while rendering and blanked the whole app)
   const [draft, setDraft] = useState<InfoRole>(
-    initial ?? infoRoleSchema.parse({ id: slugId('info'), nameFa: '', team: 'citizens', sees: 'secret' }),
+    () =>
+      initial ?? {
+        id: slugId('info'),
+        nameFa: '',
+        emoji: '🎭',
+        team: 'citizens',
+        sees: 'secret',
+        knows: [],
+        win: 'team',
+        onEliminated: 'none',
+        selfAware: true,
+        count: { min: 0, max: 1 },
+        descriptionFa: '',
+      },
   );
   const parsed = infoRoleSchema.safeParse(draft);
   const knowable = ['spy', 'citizen', 'infiltrator', 'blank', 'witness', ...saved.map((r) => r.id)].filter(

@@ -38,8 +38,7 @@ export function GameCard({
       <span
         className="grid size-13 shrink-0 place-items-center rounded-2xl text-[1.6rem] shadow-[inset_0_1px_0_rgb(255_255_255/.12)]"
         style={{
-          background:
-            'linear-gradient(145deg, color-mix(in oklab, var(--accent) 34%, transparent), color-mix(in oklab, var(--accent) 10%, transparent))',
+          background: 'linear-gradient(145deg, rgb(var(--accent-rgb) / 34%), rgb(var(--accent-rgb) / 10%))',
         }}
         aria-hidden
       >

@@ -877,7 +877,7 @@ export function HoldReveal({
         <span
           className={cn(
             'border-accent/45 bg-surface absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border-2 border-dashed [backface-visibility:hidden]',
-            '[background-image:repeating-linear-gradient(135deg,color-mix(in_oklab,var(--accent)_7%,transparent)_0_12px,transparent_12px_24px)]',
+            '[background-image:repeating-linear-gradient(135deg,rgb(var(--accent-rgb)/7%)_0_12px,transparent_12px_24px)]',
           )}
         >
           {!compact && (

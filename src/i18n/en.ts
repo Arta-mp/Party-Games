@@ -3,6 +3,9 @@ import type { fa } from './fa';
 /** English UI (phase 6). Typed against fa.ts so a missing key is a compile error. Game content packs stay Persian. */
 export const en: Record<keyof typeof fa, string> = {
   'app.name': 'Party Games',
+  'app.crashed': 'This screen ran into a problem',
+  'app.crashedHint': 'Go back and try again; if it keeps happening, reload the app.',
+  'app.reload': 'Reload',
   'common.back': 'Back',
   'common.confirm': 'Confirm',
   'common.cancel': 'Cancel',
@@ -276,6 +279,14 @@ export const en: Record<keyof typeof fa, string> = {
 
   'settings.title': 'Settings',
   'settings.look': 'Look & sound',
+  'theme.dark': 'Dark',
+  'theme.light': 'Light',
+  'theme.amoled': 'Pure black',
+  'theme.ocean': 'Ocean',
+  'theme.forest': 'Forest',
+  'theme.sunset': 'Sunset',
+  'theme.sand': 'Paper',
+  'settings.amoledHint': 'Pure black uses less battery on OLED screens',
   'settings.theme': 'Theme',
   'settings.dark': 'Dark',
   'settings.light': 'Light',

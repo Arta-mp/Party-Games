@@ -4,8 +4,24 @@ import { readJSON, writeJSON } from '@/lib/storage';
 export type Lang = 'fa' | 'en';
 export type TransportKind = 'nostr' | 'mqtt' | 'torrent' | 'broadcast';
 
+/**
+ * Colour themes (tokens in styles.css). 	one picks the family accent set and the browser's
+ * color-scheme; ar is the status-bar colour (meta theme-color); swatch previews it in settings.
+ */
+export const THEMES = {
+  dark: { tone: 'dark', bar: '#0b0a11', swatch: ['#0b0a11', '#211e2b', '#ffcf5c'] },
+  light: { tone: 'light', bar: '#f6f4fa', swatch: ['#f6f4fa', '#ffffff', '#c08400'] },
+  amoled: { tone: 'dark', bar: '#000000', swatch: ['#000000', '#17171c', '#ffcf5c'] },
+  ocean: { tone: 'dark', bar: '#060d19', swatch: ['#060d19', '#15253d', '#48d6ff'] },
+  forest: { tone: 'dark', bar: '#080f0b', swatch: ['#080f0b', '#19291f', '#aae846'] },
+  sunset: { tone: 'dark', bar: '#150911', swatch: ['#150911', '#34182a', '#ff914d'] },
+  sand: { tone: 'light', bar: '#f7f1e6', swatch: ['#f7f1e6', '#fffcf6', '#b04e23'] },
+} as const satisfies Record<string, { tone: 'dark' | 'light'; bar: string; swatch: readonly string[] }>;
+export type ThemeId = keyof typeof THEMES;
+export const isTheme = (x: unknown): x is ThemeId => typeof x === 'string' && x in THEMES;
+
 export interface Settings {
-  theme: 'dark' | 'light';
+  theme: ThemeId;
   lang: Lang;
   sound: boolean;
   vibration: boolean;
@@ -42,6 +58,7 @@ function urlTransport(): TransportKind | null {
 }
 
 const initial: Settings = { ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) };
+if (!isTheme(initial.theme)) initial.theme = DEFAULTS.theme;
 const forced = urlTransport();
 if (forced) initial.transport = forced;
 

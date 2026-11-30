@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { useIdentity } from '@/core/identity/store';
 import { useT } from '@/i18n';
 import {
+  IconCheck,
   IconForward,
   IconGithub,
   IconGraduation,
@@ -11,7 +12,8 @@ import {
   IconWifi,
 } from '@/ui/icons';
 import { Avatar, Button, Card, ListRow, Screen, SectionTitle, Segmented, TextField, Toggle } from '@/ui/kit';
-import { useSettings, type TransportKind } from '../settings';
+import { cn } from '@/ui/cn';
+import { THEMES, useSettings, type ThemeId, type TransportKind } from '../settings';
 
 export function SettingsPage() {
   const t = useT();
@@ -34,15 +36,48 @@ export function SettingsPage() {
       <SectionTitle>
         <IconMoon size={16} /> {t('settings.look')}
       </SectionTitle>
-      <Segmented
-        label={t('settings.theme')}
-        value={s.theme}
-        onChange={(theme) => s.set({ theme })}
-        options={[
-          { value: 'dark', label: t('settings.dark') },
-          { value: 'light', label: t('settings.light') },
-        ]}
-      />
+      <span className="text-muted -mb-1 text-sm font-bold" id="theme-label">
+        {t('settings.theme')}
+      </span>
+      <div role="radiogroup" aria-labelledby="theme-label" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {(Object.keys(THEMES) as ThemeId[]).map((id) => {
+          const [bg, surface, brand] = THEMES[id].swatch;
+          const on = s.theme === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => s.set({ theme: id })}
+              data-testid={`theme-${id}`}
+              className={cn(
+                'pressable flex min-h-12 flex-col items-stretch gap-1.5 rounded-2xl border p-1.5 text-xs font-bold',
+                on ? 'border-accent ring-accent ring-2' : 'border-hairline bg-surface-2',
+              )}
+            >
+              <span
+                aria-hidden
+                className="relative flex h-12 items-end gap-1 overflow-hidden rounded-xl p-1.5"
+                style={{ background: bg, boxShadow: 'inset 0 0 0 1px rgb(128 128 128 / 0.25)' }}
+              >
+                <span className="h-4 flex-1 rounded-md" style={{ background: surface }} />
+                <span className="size-4 rounded-full" style={{ background: brand }} />
+                {on && (
+                  <span
+                    className="animate-pop-in absolute end-1 top-1 grid size-4 place-items-center rounded-full"
+                    style={{ background: brand, color: bg }}
+                  >
+                    <IconCheck size={10} />
+                  </span>
+                )}
+              </span>
+              <span className="truncate text-center">{t(`theme.${id}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {s.theme === 'amoled' && <p className="text-muted -mt-1 text-xs">{t('settings.amoledHint')}</p>}
       <Segmented
         label={t('settings.lang')}
         value={s.lang}
