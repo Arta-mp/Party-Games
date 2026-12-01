@@ -50,7 +50,7 @@ export const META = {
   'party.esmfamil': m('party.esmfamil', 'party', '📝', 2, 16, 2),
   'party.liar': m('party.liar', 'party', '🤥', 3, 10, 5),
   'party.mostlikely': m('party.mostlikely', 'party', '👉', 3, 20, 2),
-  'party.truthdare': m('party.truthdare', 'party', '🎲', 2, 20, 2),
+  'party.truthdare': m('party.truthdare', 'party', '🍾', 2, 20, 2),
 
   'cards.holdem': m('cards.holdem', 'card', '🃏', 2, 10, 7),
 } satisfies Record<string, GameMeta>;
