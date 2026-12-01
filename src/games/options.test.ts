@@ -7,7 +7,7 @@ import { spyClassic } from './hidden-word/modes';
 import { esmFamil, type EsmState } from './party/esmfamil';
 import { liar, type LiarState } from './party/liar';
 import { mostLikely, type MLState } from './party/mostlikely';
-import { truthDare, type TDState } from './party/truthdare';
+import { SPIN_MS, truthDare, type TDState } from './party/truthdare';
 import type { MafiaState } from './social-deduction/core';
 import { mafiaAuto } from './social-deduction/modes';
 import { codewords, type CWState } from './team-board/codewords';
@@ -242,7 +242,8 @@ describe('game options', () => {
       const s = S<TDState>(d);
       expect(s.phase).toBe('task');
       expect(s.kind).toBe('dare');
-      expect(s.endsAt).toBe(d.now + 60_000);
+      // the card was drawn as the bottle started spinning: its clock starts once the bottle stops
+      expect(s.endsAt).toBe(d.now + SPIN_MS + 60_000);
       d.act('p1', { type: 'done', ok: false });
       expect(S<TDState>(d).points[s.current!]).toBe(-1);
     });

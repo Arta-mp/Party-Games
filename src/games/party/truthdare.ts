@@ -7,9 +7,12 @@ import { META } from '../meta';
 import { TruthDarePlay, TruthDareSetup } from './truthdare-ui';
 
 /**
- * «حقیقت یا جرأت»: a spinner picks a player, they choose truth or dare from the enabled categories;
+ * «جرأت حقیقت»: a spinning bottle picks a player, they choose truth or dare from the enabled categories;
  * any other player may replace the drawn card with one they write themselves.
  */
+/** how long the bottle spins on screen; a card drawn during the spin starts its timer after it */
+export const SPIN_MS = 3200;
+
 export const CATEGORIES = ['family', 'friends', 'spicy', 'couples', 'colleagues', 'adult'] as const;
 export type TDCategory = (typeof CATEGORIES)[number];
 
@@ -64,7 +67,13 @@ export type TDView = Omit<TDState, 'used' | 'hostId' | 'cfg' | 'away' | 'endsAt'
 };
 
 /** draws a fresh truth or dare from the enabled categories and starts the task */
-function drawCard(s: TDState, kind: 'truth' | 'dare', rng: { pick<T>(x: readonly T[]): T }, now: number) {
+function drawCard(
+  s: TDState,
+  kind: 'truth' | 'dare',
+  rng: { pick<T>(x: readonly T[]): T },
+  now: number,
+  delay = 0,
+) {
   const cats: string[] = s.cfg.categories;
   const all = itemsOf('questions', s.cfg.packs).filter(
     (q) => q.type === kind && cats.includes(q.level ?? 'family'),
@@ -76,7 +85,7 @@ function drawCard(s: TDState, kind: 'truth' | 'dare', rng: { pick<T>(x: readonly
   s.prompt = pick.q;
   s.author = null;
   s.phase = 'task';
-  s.endsAt = s.cfg.taskSeconds ? now + s.cfg.taskSeconds * 1000 : null;
+  s.endsAt = s.cfg.taskSeconds ? now + delay + s.cfg.taskSeconds * 1000 : null;
 }
 
 export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
@@ -119,6 +128,7 @@ export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
             choice === 'random' ? (ctx.rng.chance(0.5) ? 'truth' : 'dare') : choice,
             ctx.rng,
             ctx.now,
+            SPIN_MS,
           );
         return s;
       }
