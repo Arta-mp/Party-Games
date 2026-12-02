@@ -9,8 +9,8 @@ export type TransportKind = 'nostr' | 'mqtt' | 'torrent' | 'broadcast';
  * color-scheme; `bar` is the status-bar colour (meta theme-color); `swatch` previews it in settings.
  */
 export const THEMES = {
-  dark: { tone: 'dark', bar: '#0d1222', swatch: ['#0d1222', '#1d2541', '#f2b238'] },
-  light: { tone: 'light', bar: '#edf0f6', swatch: ['#edf0f6', '#ffffff', '#a66800'] },
+  dark: { tone: 'dark', bar: '#0a0a0b', swatch: ['#0a0a0b', '#262629', '#f2b238'] },
+  light: { tone: 'light', bar: '#f2f2f7', swatch: ['#f2f2f7', '#ffffff', '#a66800'] },
   amoled: { tone: 'dark', bar: '#000000', swatch: ['#000000', '#17171c', '#f2b238'] },
   ocean: { tone: 'dark', bar: '#061418', swatch: ['#061418', '#122c33', '#5cd6d6'] },
   forest: { tone: 'dark', bar: '#0a120d', swatch: ['#0a120d', '#1a2920', '#b0d65c'] },

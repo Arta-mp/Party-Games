@@ -5,8 +5,9 @@
 
 /* ------------------------------------------------------------------
    Theme «دورهمی»: a Persian living room at game night.
-   - Night: the default dark theme is lapis (لاجورد) night, not black. Surfaces are steps of the same
-     blue-grey, text is the ivory of carpet wool, and the accent is saffron (زعفران).
+   - Chrome: neutral graphite surfaces in the iPhone's own dark steps (no tinted backgrounds: a
+     navy or brown screen read as generated), three text roles, and an off-white primary button with
+     dark text. The accent is saffron (زعفران).
    - Each game family takes one dye from the carpet as its accent: turquoise, madder, saffron, lapis,
      pomegranate, brass. It colours the primary action, the selection, the screen's carpet border and
      the game's own moments, never the surfaces.
@@ -23,51 +24,51 @@
    to the solid colour. The build rewrites Tailwind's color-mix() output the same way (vite.config.ts).
 */
 :root {
-  /* شب: lapis night */
-  --bg-rgb: 13 18 34;
-  --bg-2-rgb: 16 22 41;
-  --surface-rgb: 21 28 51;
-  --surface-2-rgb: 29 37 65;
-  --surface-3-rgb: 39 48 81;
-  --border-rgb: 52 62 97;
-  --text-rgb: 244 236 220;
-  --muted-rgb: 166 171 196;
+  /* شب: neutral graphite (iOS dark grouped steps) */
+  --bg-rgb: 10 10 11;
+  --bg-2-rgb: 16 16 18;
+  --surface-rgb: 28 28 30;
+  --surface-2-rgb: 38 38 41;
+  --surface-3-rgb: 50 50 54;
+  --border-rgb: 62 62 66;
+  --text-rgb: 242 242 245;
+  --muted-rgb: 152 152 160;
   --brand-rgb: 242 178 56;
   --brand-ink-rgb: 40 24 0;
   --danger-rgb: 232 96 84;
   --success-rgb: 70 198 170;
   --accent-rgb: var(--brand-rgb);
   --accent-ink-rgb: var(--brand-ink-rgb);
-  --hairline: rgb(244 236 220 / 0.09);
-  --shadow-sm: 0 1px 2px rgb(3 6 16 / 0.35);
-  --shadow: 0 10px 28px -14px rgb(3 6 16 / 0.6);
-  --shadow-lg: 0 24px 56px -24px rgb(3 6 16 / 0.8);
-  --highlight: inset 0 1px 0 rgb(244 236 220 / 0.05);
-  --scrim: rgb(6 9 20 / 0.7);
+  --hairline: rgb(255 255 255 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow: 0 10px 28px -14px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 24px 56px -24px rgb(0 0 0 / 0.8);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --scrim: rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
 /* every dark theme shares the dark family accents; light ones the light accents */
 :root[data-tone='light'] {
-  --hairline: rgb(20 27 52 / 0.1);
-  --shadow-sm: 0 1px 2px rgb(20 27 52 / 0.06);
-  --shadow: 0 10px 26px -14px rgb(20 27 52 / 0.18);
-  --shadow-lg: 0 20px 44px -20px rgb(20 27 52 / 0.25);
+  --hairline: rgb(0 0 0 / 0.09);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.06);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.1);
   --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
-  --scrim: rgb(14 20 40 / 0.42);
+  --scrim: rgb(0 0 0 / 0.35);
   color-scheme: light;
 }
 
-/* روز: blue-and-white porcelain (چینی) */
+/* روز: neutral light (iOS grouped light steps) */
 :root[data-theme='light'] {
-  --bg-rgb: 237 240 246;
-  --bg-2-rgb: 229 233 242;
+  --bg-rgb: 242 242 247;
+  --bg-2-rgb: 235 235 240;
   --surface-rgb: 255 255 255;
-  --surface-2-rgb: 232 236 244;
-  --surface-3-rgb: 218 224 236;
-  --border-rgb: 200 208 225;
-  --text-rgb: 20 27 52;
-  --muted-rgb: 80 90 120;
+  --surface-2-rgb: 238 238 242;
+  --surface-3-rgb: 226 226 232;
+  --border-rgb: 209 209 214;
+  --text-rgb: 28 28 30;
+  --muted-rgb: 108 108 112;
   /* deep saffron with white ink for 4.5:1 */
   --brand-rgb: 166 104 0;
   --brand-ink-rgb: 255 255 255;
@@ -306,7 +307,7 @@ body {
 */
 .carpet-band {
   height: 8px;
-  background: rgb(var(--accent-rgb) / 0.7);
+  background: rgb(var(--accent-rgb) / 0.5);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 0h16v1H0zM0 7h16v1H0z'/%3E%3Cpath d='M8 1.5 11 4 8 6.5 5 4z'/%3E%3Ccircle cx='0' cy='4' r='1.1'/%3E%3Ccircle cx='16' cy='4' r='1.1'/%3E%3C/svg%3E")
     0 0 / 16px 8px repeat-x;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 0h16v1H0zM0 7h16v1H0z'/%3E%3Cpath d='M8 1.5 11 4 8 6.5 5 4z'/%3E%3Ccircle cx='0' cy='4' r='1.1'/%3E%3Ccircle cx='16' cy='4' r='1.1'/%3E%3C/svg%3E")

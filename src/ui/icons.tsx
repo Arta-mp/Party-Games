@@ -216,12 +216,10 @@ export const IconDoor = make(
   </>,
   { flip: true },
 );
+// a media sign, not a direction: it points right in Persian too (like every player app)
 export const IconPlay = make(
   'Play',
   <path d="M6 3.9v16.2a1 1 0 0 0 1.5.9l13-8.1a1 1 0 0 0 0-1.8l-13-8.1A1 1 0 0 0 6 3.9" />,
-  {
-    flip: true,
-  },
 );
 export const IconStop = make('Stop', <rect width="14" height="14" x="5" y="5" rx="2" />);
 export const IconRepeat = make(

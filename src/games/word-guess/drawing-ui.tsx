@@ -30,7 +30,7 @@ import {
   type DrawView,
   type Stroke,
 } from './drawing';
-import { IconCheck, IconPencil, IconTrash } from '@/ui/icons';
+import { IconCheck, IconPencil, IconTrash, IconUndo } from '@/ui/icons';
 
 export function DrawingSetup({ config, onChange }: SetupProps<DrawConfig>) {
   const t = useT();
@@ -324,7 +324,7 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
               </button>
             ))}
             <Button variant="ghost" size="icon" onClick={() => dispatch({ type: 'undo' })} aria-label="undo">
-              ↶
+              <IconUndo size={20} />
             </Button>
             <Button
               variant="ghost"
