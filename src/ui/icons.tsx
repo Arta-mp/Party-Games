@@ -23,7 +23,7 @@ function make(name: string, body: ReactNode, opts: { flip?: boolean } = {}) {
         aria-hidden={label ? undefined : true}
         role={label ? 'img' : undefined}
         aria-label={label}
-        className={cn('shrink-0', opts.flip && 'rtl:-scale-x-100', className)}
+        className={cn('shrink-0', opts.flip && 'flip-rtl', className)}
         {...rest}
       >
         {body}
@@ -269,6 +269,7 @@ export const IconUndo = make(
     <path d="M9 14 4 9l5-5" />
     <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
   </>,
+  { flip: true },
 );
 export const IconTrophy = make(
   'Trophy',
@@ -372,7 +373,7 @@ export const IconGithub = make(
     <path d="M9 18c-4.5 2-5-2-7-2" />
   </>,
 );
-export const IconMessage = make('Message', <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />);
+export const IconMessage = make('Message', <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />, { flip: true });
 export const IconGrid = make(
   'Grid',
   <>

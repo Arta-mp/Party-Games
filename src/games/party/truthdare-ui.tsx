@@ -177,13 +177,13 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
           return (
             <div
               key={p.id}
-              className="absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
+              className="absolute flex w-20 [transform:translate(-50%,-50%)] flex-col items-center gap-0.5"
               style={{ left: `${50 + 41 * Math.cos(a)}%`, top: `${50 + 41 * Math.sin(a)}%` }}
             >
               <span
                 className={cn(
                   'rounded-full transition-transform duration-300 ease-[var(--ease-spring)]',
-                  on && 'ring-accent ring-offset-surface scale-115 ring-4 ring-offset-2',
+                  on && 'ring-accent ring-offset-surface [transform:scale(1.15)] ring-4 ring-offset-2',
                 )}
               >
                 <Avatar name={p.name} size={avatar} />

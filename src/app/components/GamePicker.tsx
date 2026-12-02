@@ -103,7 +103,10 @@ export function GamePicker({
               </span>
               <IconChevronDown
                 size={20}
-                className={cn('text-muted transition-transform duration-200', isOpen && 'rotate-180')}
+                className={cn(
+                  'text-muted transition-transform duration-200',
+                  isOpen && '[transform:rotate(180deg)]',
+                )}
               />
             </button>
             {isOpen && (

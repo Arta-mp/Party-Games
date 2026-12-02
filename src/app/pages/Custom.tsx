@@ -92,7 +92,10 @@ export function AbilityRoleCard({ role }: { role: AbilityRole }) {
       className="border-accent/40 flex flex-col items-center gap-2 text-center"
       data-testid="role-preview"
     >
-      <RoleMark name={role.nameFa} tone={role.team === 'mafia' ? 'danger' : 'accent'} />
+      <RoleMark
+        name={role.nameFa}
+        tone={role.team === 'mafia' ? 'danger' : role.team === 'citizens' ? 'success' : 'muted'}
+      />
       <b className="text-2xl font-semibold">{role.nameFa || '—'}</b>
       <Badge>{t(`mafia.team.${role.team}`)}</Badge>
       {role.night.map((ab, i) => (
@@ -757,7 +760,7 @@ export function CustomPage() {
             data-testid="import-text"
           />
           <label className="border-hairline bg-surface-2 pressable focus-within:ring-accent flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed px-4 text-sm font-bold focus-within:ring-2">
-            <IconDownload size={18} className="text-brand rotate-180" />
+            <IconDownload size={18} className="text-brand [transform:rotate(180deg)]" />
             {t('custom.importFile')}
             <input
               type="file"

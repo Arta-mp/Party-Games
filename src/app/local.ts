@@ -106,17 +106,26 @@ export const useLocal = create<LocalStore>((set, get) => {
         return { k: 'err.load-failed' };
       }
       const players = playersOf(names);
-      const invalid = module.validate?.(config as never, players.length);
+      // a saved config can be missing or from an older version of the game: fall back to the defaults
+      const parsed = module.configSchema.safeParse(config ?? module.defaultConfig);
+      const cfg = parsed.success ? parsed.data : module.defaultConfig;
+      const invalid = module.validate?.(cfg as never, players.length);
       if (invalid) return invalid;
-      const runner = GameRunner.create(module, players, config, {
-        seed: randomSeed(),
-        now: Date.now(),
-        hostId: HOST,
-        local: true,
-      });
+      let runner: GameRunner;
+      try {
+        runner = GameRunner.create(module, players, cfg, {
+          seed: randomSeed(),
+          now: Date.now(),
+          hostId: HOST,
+          local: true,
+        });
+      } catch {
+        return { k: 'err.internal' };
+      }
       set((s) => ({
         module,
         runner,
+        config: cfg,
         session: { ...s.session, players, round: s.session.round + 1, result: null },
       }));
       afterChange();

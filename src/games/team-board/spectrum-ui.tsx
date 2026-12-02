@@ -92,12 +92,19 @@ function Dial({
 }) {
   return (
     <div className="flex flex-col gap-2" dir="ltr">
-      <div className="flex justify-between text-sm font-black" dir="rtl">
-        <span>{view.spectrum.right} ←</span>
-        <span>→ {view.spectrum.left}</span>
+      {/* each pole's label sits over its own end of the bar, marked with that end's colour */}
+      <div className="flex justify-between gap-4 text-sm font-medium" dir="rtl">
+        <span className="flex items-center gap-2">
+          <span aria-hidden className="bg-team-a size-2.5 shrink-0 rounded-full" />
+          {view.spectrum.right}
+        </span>
+        <span className="flex items-center gap-2">
+          {view.spectrum.left}
+          <span aria-hidden className="bg-team-b size-2.5 shrink-0 rounded-full" />
+        </span>
       </div>
       <div
-        className="from-team-b/70 via-surface-2 to-team-a/70 relative h-16 overflow-hidden rounded-2xl bg-gradient-to-r"
+        className="from-team-b/70 via-surface-2 to-team-a/70 relative h-16 overflow-hidden rounded-xl bg-gradient-to-r"
         data-testid="dial"
       >
         {view.target != null &&
@@ -123,7 +130,7 @@ function Dial({
           className="pointer-events-none absolute inset-0 transition-transform duration-200 ease-[var(--ease-out)]"
           style={{ transform: `translateX(${value}%)` }}
         >
-          <span className="absolute inset-y-0 start-0 w-1.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_10px_rgb(255_255_255/.6)]" />
+          <span className="absolute inset-y-0 start-0 w-1.5 [transform:translateX(-50%)] rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/.35)]" />
         </span>
         {editable && (
           <input
