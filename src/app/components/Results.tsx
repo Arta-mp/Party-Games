@@ -111,7 +111,7 @@ export function ResultsView({
         >
           {won ? <IconTrophy size={36} /> : <IconUsers size={36} />}
         </span>
-        <h2 className="relative text-2xl leading-snug font-black" data-testid="result-title">
+        <h2 className="font-display relative text-3xl" data-testid="result-title">
           {tm(result.title)}
         </h2>
         {result.lines?.map((l, i) => (

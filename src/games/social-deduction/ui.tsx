@@ -66,7 +66,7 @@ export function BalanceMeter({ comp }: { comp: Composition }) {
       </div>
       <div className="from-success/60 via-surface-2 to-danger/60 relative h-3 rounded-full bg-gradient-to-l">
         <span
-          className="bg-accent absolute top-1/2 size-5 -translate-y-1/2 rounded-full border-2 border-white transition-all"
+          className="bg-accent absolute top-1/2 size-5 [transform:translateY(-50%)] rounded-full border-2 border-white transition-[inset-inline-start] duration-200"
           style={{ insetInlineEnd: `calc(${pct}% - 10px)` }}
         />
       </div>
@@ -293,7 +293,10 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
             )}
             <Button variant="ghost" onClick={() => setAdvanced(!advanced)}>
               <IconSliders size={18} /> {t('mafia.cfg.priorities')}{' '}
-              <IconChevronDown size={18} className={cn('transition-transform', advanced && 'rotate-180')} />
+              <IconChevronDown
+                size={18}
+                className={cn('transition-transform', advanced && '[transform:rotate(180deg)]')}
+              />
             </Button>
             {advanced &&
               night.map((r) => (
@@ -322,9 +325,13 @@ function RoleCard({ view }: { view: MafiaView }) {
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '';
   return (
     <div className="flex flex-col items-center gap-2 text-center" data-testid="role-card">
-      <RoleMark name={me.role.nameFa} tone={me.role.team === 'mafia' ? 'danger' : 'accent'} />
+      <RoleMark
+        name={me.role.nameFa}
+        // the family colour is red here, so sides get their own: mafia red, town turquoise, others neutral
+        tone={me.role.team === 'mafia' ? 'danger' : me.role.team === 'citizens' ? 'success' : 'muted'}
+      />
       <span
-        className={cn('text-2xl font-semibold', me.role.team === 'mafia' && 'text-danger')}
+        className={cn('font-display text-3xl', me.role.team === 'mafia' && 'text-danger')}
         data-testid="role-name"
       >
         {me.role.nameFa}

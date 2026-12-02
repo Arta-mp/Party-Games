@@ -35,7 +35,7 @@ export function Home() {
 
   return (
     <Screen
-      title={t('app.name')}
+      title={<span className="font-display text-2xl">{t('app.name')}</span>}
       headerEnd={
         <Link
           to="/settings"
@@ -50,7 +50,7 @@ export function Home() {
     >
       <section className="animate-pop flex flex-col gap-3">
         <div className="pt-2 pb-2">
-          <h2 className="text-[1.75rem] leading-[1.35] font-semibold">{t('home.hello')}</h2>
+          <h2 className="font-display text-4xl">{t('home.hello')}</h2>
           <p className="text-muted mt-2 text-sm leading-7">{t('home.tagline')}</p>
         </div>
         <Button

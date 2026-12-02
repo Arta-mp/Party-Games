@@ -99,7 +99,8 @@ export function LocalSetup() {
             data-testid="local-start"
             onClick={async () => {
               setStarting(true);
-              const err = await local.start();
+              // never leave the button spinning, whatever happens while starting
+              const err = await local.start().catch(() => ({ k: 'err.internal' }) as const);
               setStarting(false);
               setFailed(err ? { msg: err, setup: setupKey } : null);
               if (!err) nav('/local/play');

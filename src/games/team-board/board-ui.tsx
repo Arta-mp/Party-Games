@@ -48,7 +48,7 @@ export function WordGrid({
             data-testid={`cell-${i}`}
             data-color={open ? c : undefined}
             className={cn(
-              'bg-surface-2 relative grid min-h-14 place-items-center rounded-lg p-0.5 text-center text-[11px] leading-4 font-bold break-words transition-[transform,background-color,box-shadow] duration-150 active:scale-95 disabled:active:scale-100',
+              'bg-surface-2 relative grid min-h-14 place-items-center rounded-lg p-0.5 text-center text-[11px] leading-4 font-bold break-words transition-[transform,background-color,box-shadow] duration-150 active:[transform:scale(.95)] disabled:active:[transform:none]',
               open && c ? FILL[c] : c ? HINT[c] : '',
               open && 'animate-flip-in opacity-90',
             )}

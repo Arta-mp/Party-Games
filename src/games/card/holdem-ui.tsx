@@ -161,13 +161,20 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
         </span>
       </div>
       {view.mode === 'virtual' ? (
-        <div className="flex gap-1.5" data-testid="board">
+        // five equal columns that shrink with the screen (fixed card widths overflowed narrow phones)
+        <div className="grid w-full max-w-[18rem] grid-cols-5 gap-1.5" data-testid="board">
           {boardSlots.map((c, i) =>
             c == null ? (
-              <PlayingCard key={`slot-${i}`} card={null} />
+              <PlayingCard key={`slot-${i}`} card={null} className="w-full" />
             ) : (
               // the flop lands one card after another; turn and river on their own
-              <PlayingCard key={`${view.hand}-${c}`} card={c} deal delay={i < 3 ? i * 0.14 : 0} />
+              <PlayingCard
+                key={`${view.hand}-${c}`}
+                card={c}
+                deal
+                delay={i < 3 ? i * 0.14 : 0}
+                className="w-full"
+              />
             ),
           )}
         </div>
@@ -367,7 +374,6 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
           </div>
           <input
             type="range"
-            dir="ltr"
             min={legal.minRaiseTo}
             max={legal.maxRaiseTo}
             step={Math.max(1, Math.floor(view.bb / 2))}

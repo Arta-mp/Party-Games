@@ -36,7 +36,7 @@ const EASE = EASE_OUT;
 
 // ------------------------------------------------------------------ Button
 export const buttonVariants = cva(
-  'relative inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 ease-[var(--ease-out)] active:scale-[.98] disabled:pointer-events-none disabled:opacity-45',
+  'relative inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 ease-[var(--ease-out)] active:[transform:scale(.98)] disabled:pointer-events-none disabled:opacity-45',
   {
     variants: {
       variant: {
@@ -260,12 +260,14 @@ export function RoleMark({
   className,
 }: {
   name: string;
-  tone?: 'accent' | 'danger' | 'muted';
+  tone?: 'accent' | 'danger' | 'success' | 'muted';
   size?: 'sm' | 'lg';
   className?: string;
 }) {
   const letter = [...(name.trim() || '?')][0];
-  const ink = tone === 'danger' ? 'text-danger' : tone === 'muted' ? 'text-muted' : 'text-accent';
+  const ink = { accent: 'text-accent', danger: 'text-danger', success: 'text-success', muted: 'text-muted' }[
+    tone
+  ];
   return (
     <span
       aria-hidden
@@ -277,7 +279,7 @@ export function RoleMark({
       )}
     >
       {size === 'lg' && <span className="absolute start-2 top-1 text-xs font-semibold">{letter}</span>}
-      <span className="font-semibold">{letter}</span>
+      <span className="font-display">{letter}</span>
     </span>
   );
 }
@@ -322,7 +324,7 @@ export function Screen({
     <div data-family={family} className="app-backdrop min-h-dvh">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
         {(title || onBack || headerEnd) && (
-          <header className="safe-top border-hairline bg-bg/75 sticky top-0 z-20 border-b backdrop-blur-xl">
+          <header className="safe-top bg-bg/80 sticky top-0 z-20 backdrop-blur-xl">
             <div className="flex h-16 items-center gap-1.5 px-3">
               {onBack && <IconButton label={t('common.back')} icon={IconBack} onClick={onBack} />}
               <h1 className={cn('min-w-0 flex-1 truncate text-lg font-semibold', !onBack && 'ps-1')}>
@@ -330,6 +332,7 @@ export function Screen({
               </h1>
               {headerEnd && <div className="flex items-center gap-1">{headerEnd}</div>}
             </div>
+            <div className="carpet-band" aria-hidden />
           </header>
         )}
         <main className={cn('animate-page flex flex-1 flex-col gap-4 px-4 pt-4 pb-6', className)}>
@@ -654,7 +657,7 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="border-hairline bg-surface-2 pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-start active:scale-[.99]"
+      className="border-hairline bg-surface-2 pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-start active:[transform:scale(.99)]"
     >
       <span className="flex min-w-0 flex-col">
         <span className="leading-6 font-medium">{label}</span>
@@ -838,7 +841,7 @@ export function Timer({
       role="timer"
       aria-live="off"
     >
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="[transform:rotate(-90deg)]">
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -927,9 +930,10 @@ export function HoldReveal({
       >
         <span
           className={cn(
-            'border-accent/35 bg-surface absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border [backface-visibility:hidden]',
-            '[background-image:repeating-linear-gradient(135deg,rgb(var(--accent-rgb)/7%)_0_12px,transparent_12px_24px)]',
+            'carpet-field border-accent/35 absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border [-webkit-backface-visibility:hidden] [backface-visibility:hidden]',
           )}
+          // Safari ignores backface-visibility here: swap the sides when the card is edge-on
+          style={{ opacity: open ? 0 : 1, transition: 'opacity 0s linear 125ms' }}
         >
           {!compact && (
             <span className="border-accent/30 text-accent grid size-16 place-items-center rounded-full border">
@@ -942,7 +946,10 @@ export function HoldReveal({
           </span>
           {!compact && <span className="text-muted text-sm">{t('common.releaseToHide')}</span>}
         </span>
-        <span className="border-accent/60 bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border p-4 [backface-visibility:hidden]">
+        <span
+          className="border-accent/60 bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border p-4 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
+          style={{ opacity: open ? 1 : 0, transition: 'opacity 0s linear 125ms' }}
+        >
           {open && children}
         </span>
       </m.button>
@@ -959,7 +966,7 @@ export function Handoff({ name, onReady, reason }: { name: string; onReady: () =
       <span className="ring-accent/50 rounded-full ring-2 ring-offset-4 ring-offset-[var(--bg)]">
         <Avatar name={name} size={112} />
       </span>
-      <h2 className="text-4xl font-semibold" data-testid="handoff-name">
+      <h2 className="font-display text-5xl" data-testid="handoff-name">
         {name}
       </h2>
       {reason && <p className="text-muted max-w-xs">{reason}</p>}
@@ -1033,11 +1040,7 @@ export function Confetti({ active }: { active: boolean }) {
 }
 
 export function BigWord({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn('text-center text-4xl leading-tight font-semibold break-words', className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn('font-display text-center text-4xl break-words', className)}>{children}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -1141,7 +1144,7 @@ export function PhaseBanner({ id, icon, title }: { id: string | null; icon: Reac
             transition={{ duration: 0.34, ease: EASE }}
           >
             <span className="text-white">{icon}</span>
-            <span className="text-3xl font-semibold text-white">{title}</span>
+            <span className="font-display text-4xl text-white">{title}</span>
           </m.div>
         </m.div>
       )}

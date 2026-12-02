@@ -1,13 +1,20 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/vazirmatn';
+/* display face for the big moments only (titles, names, reveals); Arabic-script subset only */
+@import '@fontsource/lalezar/arabic-400.css';
 
 /* ------------------------------------------------------------------
-   Design system tokens (unslop pass). Direction: a living room at game night, warm lamplight over a
-   table. The chrome is a quiet warm graphite ramp with three text roles; colour lives in the games
-   themselves (role cards, the bottle, the board). Each game family has one accent, used sparingly for
-   the primary action, the selection and the one figure that matters. No glows, no gradients.
-   Dark is the default (parties happen at night); other themes are opt-in via [data-theme]
-   (see the theme list in app/settings.ts).
+   Theme «دورهمی»: a Persian living room at game night.
+   - Night: the default dark theme is lapis (لاجورد) night, not black. Surfaces are steps of the same
+     blue-grey, text is the ivory of carpet wool, and the accent is saffron (زعفران).
+   - Each game family takes one dye from the carpet as its accent: turquoise, madder, saffron, lapis,
+     pomegranate, brass. It colours the primary action, the selection, the screen's carpet border and
+     the game's own moments, never the surfaces.
+   - Type: Vazirmatn for the interface, Lalezar (a hand-lettered Persian display face) with restraint
+     for the big moments: the home headline, names being handed the phone, reveals, results.
+   - Signature: a thin carpet border (حاشیه‌ی فرش) under every screen header, in the family's dye,
+     and the same knot pattern on the back of every secret card. Counts sit on small keycaps.
+   No glows, no hue gradients. Other themes are opt-in via [data-theme] (app/settings.ts).
 ------------------------------------------------------------------- */
 /*
    Colours are stored as "R G B" triplets (--x-rgb) and turned into colours below. Translucent tints are
@@ -16,56 +23,56 @@
    to the solid colour. The build rewrites Tailwind's color-mix() output the same way (vite.config.ts).
 */
 :root {
-  /* شب (default) */
-  --bg-rgb: 20 19 17;
-  --bg-2-rgb: 24 23 21;
-  --surface-rgb: 28 27 24;
-  --surface-2-rgb: 37 35 32;
-  --surface-3-rgb: 48 46 42;
-  --border-rgb: 60 57 52;
-  --text-rgb: 239 233 222;
-  --muted-rgb: 168 161 150;
-  --brand-rgb: 240 182 84;
-  --brand-ink-rgb: 36 24 0;
-  --danger-rgb: 229 92 92;
-  --success-rgb: 76 195 138;
+  /* شب: lapis night */
+  --bg-rgb: 13 18 34;
+  --bg-2-rgb: 16 22 41;
+  --surface-rgb: 21 28 51;
+  --surface-2-rgb: 29 37 65;
+  --surface-3-rgb: 39 48 81;
+  --border-rgb: 52 62 97;
+  --text-rgb: 244 236 220;
+  --muted-rgb: 166 171 196;
+  --brand-rgb: 242 178 56;
+  --brand-ink-rgb: 40 24 0;
+  --danger-rgb: 232 96 84;
+  --success-rgb: 70 198 170;
   --accent-rgb: var(--brand-rgb);
   --accent-ink-rgb: var(--brand-ink-rgb);
-  --hairline: rgb(239 233 222 / 0.08);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow: 0 8px 24px -12px rgb(0 0 0 / 0.5);
-  --shadow-lg: 0 20px 48px -20px rgb(0 0 0 / 0.7);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --scrim: rgb(8 7 6 / 0.66);
+  --hairline: rgb(244 236 220 / 0.09);
+  --shadow-sm: 0 1px 2px rgb(3 6 16 / 0.35);
+  --shadow: 0 10px 28px -14px rgb(3 6 16 / 0.6);
+  --shadow-lg: 0 24px 56px -24px rgb(3 6 16 / 0.8);
+  --highlight: inset 0 1px 0 rgb(244 236 220 / 0.05);
+  --scrim: rgb(6 9 20 / 0.7);
   color-scheme: dark;
 }
 
 /* every dark theme shares the dark family accents; light ones the light accents */
 :root[data-tone='light'] {
-  --hairline: rgb(31 27 22 / 0.09);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow: 0 8px 24px rgb(0 0 0 / 0.06);
-  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.1);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.6);
-  --scrim: rgb(20 16 12 / 0.4);
+  --hairline: rgb(20 27 52 / 0.1);
+  --shadow-sm: 0 1px 2px rgb(20 27 52 / 0.06);
+  --shadow: 0 10px 26px -14px rgb(20 27 52 / 0.18);
+  --shadow-lg: 0 20px 44px -20px rgb(20 27 52 / 0.25);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --scrim: rgb(14 20 40 / 0.42);
   color-scheme: light;
 }
 
-/* روز */
+/* روز: blue-and-white porcelain (چینی) */
 :root[data-theme='light'] {
-  --bg-rgb: 247 246 243;
-  --bg-2-rgb: 240 238 234;
-  --surface-rgb: 255 255 254;
-  --surface-2-rgb: 242 240 236;
-  --surface-3-rgb: 230 227 221;
-  --border-rgb: 218 213 205;
-  --text-rgb: 31 27 22;
-  --muted-rgb: 94 86 76;
-  /* deep amber: ≥3:1 as an icon colour on white, dark ink on top for 7:1 text */
-  --brand-rgb: 176 112 0;
+  --bg-rgb: 237 240 246;
+  --bg-2-rgb: 229 233 242;
+  --surface-rgb: 255 255 255;
+  --surface-2-rgb: 232 236 244;
+  --surface-3-rgb: 218 224 236;
+  --border-rgb: 200 208 225;
+  --text-rgb: 20 27 52;
+  --muted-rgb: 80 90 120;
+  /* deep saffron with white ink for 4.5:1 */
+  --brand-rgb: 166 104 0;
   --brand-ink-rgb: 255 255 255;
-  --danger-rgb: 214 60 67;
-  --success-rgb: 21 128 61;
+  --danger-rgb: 190 52 44;
+  --success-rgb: 0 120 104;
 }
 
 /* سیاه مطلق: true black for OLED screens (saves battery) */
@@ -76,124 +83,131 @@
   --surface-2-rgb: 23 23 28;
   --surface-3-rgb: 33 33 40;
   --border-rgb: 40 40 49;
-  --text-rgb: 246 246 248;
+  --text-rgb: 246 242 234;
   --muted-rgb: 160 160 173;
   --hairline: rgb(255 255 255 / 0.09);
   --scrim: rgb(0 0 0 / 0.75);
 }
 
-/* اقیانوس */
+/* اقیانوس: deep teal sea */
 :root[data-theme='ocean'] {
-  --bg-rgb: 6 13 25;
-  --bg-2-rgb: 9 19 35;
-  --surface-rgb: 14 26 45;
-  --surface-2-rgb: 21 37 61;
-  --surface-3-rgb: 30 49 77;
-  --border-rgb: 36 58 89;
-  --text-rgb: 236 244 255;
-  --muted-rgb: 150 172 201;
-  --brand-rgb: 72 214 255;
-  --brand-ink-rgb: 0 32 43;
-  --scrim: rgb(2 8 18 / 0.7);
+  --bg-rgb: 6 20 24;
+  --bg-2-rgb: 8 26 31;
+  --surface-rgb: 12 33 39;
+  --surface-2-rgb: 18 44 51;
+  --surface-3-rgb: 26 56 64;
+  --border-rgb: 34 68 77;
+  --text-rgb: 232 246 245;
+  --muted-rgb: 146 182 184;
+  --brand-rgb: 92 214 214;
+  --brand-ink-rgb: 0 34 36;
+  --scrim: rgb(2 10 12 / 0.7);
 }
 
 /* جنگل */
 :root[data-theme='forest'] {
-  --bg-rgb: 8 15 11;
-  --bg-2-rgb: 11 21 15;
-  --surface-rgb: 17 29 22;
-  --surface-2-rgb: 25 41 31;
-  --surface-3-rgb: 34 53 41;
-  --border-rgb: 40 62 48;
-  --text-rgb: 236 246 238;
-  --muted-rgb: 156 184 164;
-  --brand-rgb: 170 232 70;
-  --brand-ink-rgb: 24 38 0;
+  --bg-rgb: 10 18 13;
+  --bg-2-rgb: 13 23 17;
+  --surface-rgb: 18 30 23;
+  --surface-2-rgb: 26 41 32;
+  --surface-3-rgb: 35 53 42;
+  --border-rgb: 44 64 51;
+  --text-rgb: 236 244 236;
+  --muted-rgb: 156 180 162;
+  --brand-rgb: 176 214 92;
+  --brand-ink-rgb: 24 36 0;
   --scrim: rgb(3 8 5 / 0.7);
 }
 
 /* غروب */
 :root[data-theme='sunset'] {
-  --bg-rgb: 21 9 17;
-  --bg-2-rgb: 29 12 23;
-  --surface-rgb: 39 17 31;
-  --surface-2-rgb: 52 24 42;
-  --surface-3-rgb: 66 32 54;
-  --border-rgb: 77 38 62;
-  --text-rgb: 255 240 245;
-  --muted-rgb: 203 162 181;
-  --brand-rgb: 255 145 77;
+  --bg-rgb: 24 12 20;
+  --bg-2-rgb: 30 15 25;
+  --surface-rgb: 38 19 31;
+  --surface-2-rgb: 50 26 41;
+  --surface-3-rgb: 63 34 52;
+  --border-rgb: 76 42 63;
+  --text-rgb: 252 238 238;
+  --muted-rgb: 200 164 180;
+  --brand-rgb: 246 140 82;
   --brand-ink-rgb: 46 18 0;
   --scrim: rgb(12 3 9 / 0.7);
 }
 
 /* کاغذی: warm light */
 :root[data-theme='sand'] {
-  --bg-rgb: 247 241 230;
-  --bg-2-rgb: 240 232 217;
-  --surface-rgb: 255 252 246;
-  --surface-2-rgb: 243 236 222;
-  --surface-3-rgb: 232 222 203;
-  --border-rgb: 222 208 184;
+  --bg-rgb: 245 239 228;
+  --bg-2-rgb: 238 230 215;
+  --surface-rgb: 253 250 244;
+  --surface-2-rgb: 241 234 220;
+  --surface-3-rgb: 230 220 201;
+  --border-rgb: 218 204 180;
   --text-rgb: 43 31 20;
-  --muted-rgb: 110 93 72;
-  --brand-rgb: 176 78 35;
+  --muted-rgb: 106 90 70;
+  --brand-rgb: 168 74 32;
   --brand-ink-rgb: 255 255 255;
-  --danger-rgb: 200 50 50;
-  --success-rgb: 30 120 60;
-  --hairline: rgb(80 50 20 / 0.1);
+  --danger-rgb: 190 48 44;
+  --success-rgb: 30 116 60;
+  --hairline: rgb(80 50 20 / 0.11);
   --shadow-sm: 0 1px 2px rgb(80 50 20 / 0.08);
-  --shadow: 0 12px 30px -16px rgb(80 50 20 / 0.28);
-  --shadow-lg: 0 24px 50px -22px rgb(80 50 20 / 0.35);
+  --shadow: 0 10px 26px -14px rgb(80 50 20 / 0.24);
+  --shadow-lg: 0 20px 44px -20px rgb(80 50 20 / 0.3);
 }
 
+/* the carpet dyes: one per game family */
 [data-family='hidden-word'] {
-  --accent-rgb: 130 168 240;
-  --accent-ink-rgb: 8 20 44;
+  /* turquoise (فیروزه) */
+  --accent-rgb: 74 202 188;
+  --accent-ink-rgb: 0 38 34;
 }
 [data-family='social-deduction'] {
-  --accent-rgb: 236 104 98;
-  --accent-ink-rgb: 46 6 6;
+  /* madder red (روناس) */
+  --accent-rgb: 236 98 86;
+  --accent-ink-rgb: 44 6 2;
 }
 [data-family='word-guess'] {
-  --accent-rgb: 238 150 72;
-  --accent-ink-rgb: 44 20 0;
+  /* saffron (زعفران) */
+  --accent-rgb: 242 178 56;
+  --accent-ink-rgb: 40 24 0;
 }
 [data-family='team-board'] {
-  --accent-rgb: 72 196 170;
-  --accent-ink-rgb: 0 40 33;
+  /* lapis (لاجورد), lightened to read on the night surfaces */
+  --accent-rgb: 124 158 255;
+  --accent-ink-rgb: 8 16 48;
 }
 [data-family='card'] {
-  --accent-rgb: 226 182 92;
-  --accent-ink-rgb: 40 26 0;
+  /* brass (برنج) */
+  --accent-rgb: 216 190 118;
+  --accent-ink-rgb: 38 28 0;
 }
 [data-family='party'] {
-  --accent-rgb: 236 120 164;
-  --accent-ink-rgb: 48 4 24;
+  /* pomegranate (انار) */
+  --accent-rgb: 238 102 140;
+  --accent-ink-rgb: 46 2 18;
 }
 
 :root[data-tone='light'] [data-family='hidden-word'] {
-  --accent-rgb: 44 94 190;
+  --accent-rgb: 0 122 110;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='social-deduction'] {
-  --accent-rgb: 214 60 67;
+  --accent-rgb: 190 52 44;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='word-guess'] {
-  --accent-rgb: 196 95 0;
+  --accent-rgb: 160 98 0;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='team-board'] {
-  --accent-rgb: 11 138 119;
+  --accent-rgb: 38 78 196;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='card'] {
-  --accent-rgb: 154 111 0;
+  --accent-rgb: 124 96 18;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='party'] {
-  --accent-rgb: 196 43 120;
+  --accent-rgb: 182 36 88;
   --accent-ink-rgb: 255 255 255;
 }
 
@@ -237,9 +251,10 @@
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
   --color-success: var(--success);
-  --color-team-a: #ff6b6b;
-  --color-team-b: #4dabf7;
+  --color-team-a: #e8604f;
+  --color-team-b: #6f98ff;
   --font-sans: 'Vazirmatn Variable', 'Vazirmatn', system-ui, sans-serif;
+  --font-display: 'Lalezar', 'Vazirmatn Variable', 'Vazirmatn', system-ui, sans-serif;
   --shadow-card: var(--shadow);
   --shadow-soft: var(--shadow-sm);
   --shadow-lift: var(--shadow-lg);
@@ -278,6 +293,43 @@ body {
   background: var(--bg);
 }
 
+/* Lalezar is a single heavy weight with tall marks: never synthesise bold, give it air */
+.font-display {
+  font-weight: 400 !important;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+/*
+   The signature: a carpet border (حاشیه‌ی فرش). A row of small knotted diamonds between two thin
+   rules, drawn as a mask so it takes the family's dye. Used under every screen header.
+*/
+.carpet-band {
+  height: 8px;
+  background: rgb(var(--accent-rgb) / 0.7);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 0h16v1H0zM0 7h16v1H0z'/%3E%3Cpath d='M8 1.5 11 4 8 6.5 5 4z'/%3E%3Ccircle cx='0' cy='4' r='1.1'/%3E%3Ccircle cx='16' cy='4' r='1.1'/%3E%3C/svg%3E")
+    0 0 / 16px 8px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 0h16v1H0zM0 7h16v1H0z'/%3E%3Cpath d='M8 1.5 11 4 8 6.5 5 4z'/%3E%3Ccircle cx='0' cy='4' r='1.1'/%3E%3Ccircle cx='16' cy='4' r='1.1'/%3E%3C/svg%3E")
+    0 0 / 16px 8px repeat-x;
+}
+
+/* the same knots as a field: the back of every secret card (hold to reveal) */
+.carpet-field {
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(circle at 50% 50%, rgb(var(--accent-rgb) / 0.22) 0 2px, transparent 2.5px),
+    conic-gradient(
+      from 45deg at 50% 50%,
+      rgb(var(--accent-rgb) / 0.1) 0 25%,
+      transparent 0 50%,
+      rgb(var(--accent-rgb) / 0.1) 0 75%,
+      transparent 0
+    );
+  background-size:
+    28px 28px,
+    28px 28px;
+}
+
 * {
   scrollbar-width: thin;
 }
@@ -299,6 +351,15 @@ button:disabled {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/*
+   Mirror a directional icon (back/forward arrows, play, undo, speech bubble) in right-to-left pages.
+   A plain transform, not Tailwind's rtl:-scale-x-100: that uses the newer `scale` property, which
+   Android Chrome/WebView before 104 ignores, so the icons pointed the wrong way there.
+*/
+[dir='rtl'] .flip-rtl {
+  transform: scaleX(-1);
 }
 
 .ltr {

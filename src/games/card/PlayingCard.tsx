@@ -334,6 +334,9 @@ export function PlayingCard({
       <span className={cn(dims, 'rounded-[12%/9%] border-2 border-dashed border-white/25')} aria-hidden />
     );
   const faceUp = !hidden;
+  const showFace = faceUp && !mucked;
+  const flipDelay = deal && firstFlip.current ? delay + 0.26 : 0;
+  const swapAt = flipDelay + FLIP_S / 2;
   const label = `${RANKS[rankOf(card)]}${SUITS[suitOf(card)]}`;
   return (
     <m.span
@@ -354,14 +357,24 @@ export function PlayingCard({
         className="absolute inset-0 [transform-style:preserve-3d]"
         // dealt cards arrive face down and are turned over just after landing; later flips are instant
         initial={deal ? { transform: 'rotateY(180deg)' } : false}
-        animate={{ transform: faceUp && !mucked ? 'rotateY(0deg)' : 'rotateY(180deg)' }}
-        transition={{ duration: 0.42, ease: EASE, delay: deal && firstFlip.current ? delay + 0.26 : 0 }}
+        animate={{ transform: showFace ? 'rotateY(0deg)' : 'rotateY(180deg)' }}
+        transition={{ duration: FLIP_S, ease: EASE, delay: flipDelay }}
         onAnimationComplete={() => (firstFlip.current = false)}
       >
-        <span className="absolute inset-0 drop-shadow-[0_2px_3px_rgb(0_0_0/.35)] [backface-visibility:hidden]">
+        {/*
+          Safari ignores backface-visibility inside these animated 3D layers (the back painted over the
+          face), so each side also fades in or out exactly when the card is edge-on, half way through.
+        */}
+        <span
+          className="absolute inset-0 drop-shadow-[0_2px_3px_rgb(0_0_0/.35)] [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
+          style={{ opacity: showFace ? 1 : 0, transition: `opacity 0s linear ${swapAt}s` }}
+        >
           <MemoFace card={card} />
         </span>
-        <span className="absolute inset-0 [transform:rotateY(180deg)] drop-shadow-[0_2px_3px_rgb(0_0_0/.35)] [backface-visibility:hidden]">
+        <span
+          className="absolute inset-0 [transform:rotateY(180deg)] drop-shadow-[0_2px_3px_rgb(0_0_0/.35)] [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
+          style={{ opacity: showFace ? 0 : 1, transition: `opacity 0s linear ${swapAt}s` }}
+        >
           <Back />
         </span>
       </m.span>
@@ -370,6 +383,9 @@ export function PlayingCard({
 }
 
 /** a face-down card (the back only), e.g. for cards dealt on a real table in physical mode */
+/** seconds a card takes to turn over */
+const FLIP_S = 0.42;
+
 export function CardBack({ size = 'sm', className }: { size?: CardSize; className?: string }) {
   return (
     <span
