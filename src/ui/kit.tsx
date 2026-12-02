@@ -36,24 +36,25 @@ const EASE = EASE_OUT;
 
 // ------------------------------------------------------------------ Button
 export const buttonVariants = cva(
-  'relative inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 ease-[var(--ease-out)] active:[transform:scale(.98)] disabled:pointer-events-none disabled:opacity-45',
+  'relative inline-flex select-none items-center justify-center gap-2 rounded-[14px] font-semibold transition-[background-color,color,opacity] duration-200 ease-[var(--ease-out)] active:opacity-60 active:duration-0 disabled:pointer-events-none disabled:opacity-40',
   {
     variants: {
       variant: {
-        // off-white (dark themes) / near-black (light themes) with the page colour as ink: the game's
-        // colour stays for selections and the game itself instead of a coloured slab on every screen
-        primary: 'bg-text text-bg shadow-[inset_0_1px_0_rgb(255_255_255/.18)] hover:bg-text/90',
-        secondary: 'border border-hairline bg-surface-2 text-text hover:bg-surface-3',
-        ghost: 'text-text hover:bg-surface-2 active:bg-surface-2',
-        outline: 'border border-accent/45 text-accent hover:bg-accent/8',
-        danger: 'bg-danger text-white hover:bg-danger/90',
-        success: 'bg-success text-bg hover:bg-success/90',
+        // UIKit .borderedProminent: the screen's tint, filled
+        primary: 'bg-accent text-accent-ink',
+        // UIKit .bordered: gray system fill with a tinted label
+        secondary: 'bg-fill text-accent',
+        // UIKit .plain: just the tinted label
+        ghost: 'text-accent hover:bg-fill',
+        outline: 'border border-accent/50 text-accent',
+        danger: 'bg-danger text-white',
+        success: 'bg-success text-white',
       },
       size: {
-        sm: 'h-12 px-4 text-sm',
-        md: 'h-12 px-5 text-base',
-        lg: 'h-14 px-6 text-base',
-        xl: 'h-14 px-6 text-lg',
+        sm: 'h-12 px-4 text-[15px]',
+        md: 'h-12 px-5 text-[17px]',
+        lg: 'h-13 px-6 text-[17px]',
+        xl: 'h-14 px-6 text-[17px]',
         icon: 'size-12 text-xl',
       },
       block: { true: 'w-full', false: '' },
@@ -73,12 +74,12 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   };
 
 const SPINNER_TONE: Record<string, string> = {
-  primary: 'text-bg',
-  secondary: 'text-text',
-  ghost: 'text-text',
+  primary: 'text-accent-ink',
+  secondary: 'text-accent',
+  ghost: 'text-accent',
   outline: 'text-accent',
   danger: 'text-white',
-  success: 'text-bg',
+  success: 'text-white',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -144,7 +145,7 @@ export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) 
   return (
     <span
       className={cn(
-        'keycap tabular text-muted inline-flex h-6 items-center gap-1 px-2 text-xs font-medium whitespace-nowrap',
+        'keycap tabular text-muted inline-flex h-6 items-center gap-1 px-2.5 text-xs font-medium whitespace-nowrap',
         className,
       )}
       {...props}
@@ -160,7 +161,7 @@ export function Notice({
   children: ReactNode;
 }) {
   const tones = {
-    info: 'border-hairline bg-surface-2',
+    info: 'border-transparent bg-surface',
     warn: 'border-brand/45 bg-brand/10',
     danger: 'border-danger/45 bg-danger/10',
     success: 'border-success/45 bg-success/10',
@@ -227,7 +228,7 @@ export function PlayerChip({
       data-testid={testId}
       aria-pressed={onClick ? selected : undefined}
       className={cn(
-        'surface flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-start',
+        'surface flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 py-2 text-start [--sep-inset:64px]',
         onClick && 'pressable hover:bg-surface-2',
         muted && 'opacity-45',
         selected && 'border-accent/70 bg-accent/10',
@@ -235,7 +236,7 @@ export function PlayerChip({
       )}
     >
       <Avatar name={name} />
-      <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-[17px]">{name}</span>
       {badges}
       {trailing}
     </Comp>
@@ -304,6 +305,11 @@ export function StatusDot({ tone, label }: { tone: 'ok' | 'wait' | 'off'; label:
 }
 
 // ------------------------------------------------------------------ Screen layout
+/**
+ * A screen with an iOS navigation bar: translucent material, the back chevron in the tint colour at the
+ * leading edge, the title centred, actions at the trailing edge. `large` puts the title in the content
+ * as an iOS Large Title (top-level screens), leaving the bar for actions only.
+ */
 export function Screen({
   title,
   onBack,
@@ -312,6 +318,7 @@ export function Screen({
   footer,
   headerEnd,
   className,
+  large,
 }: {
   title?: ReactNode;
   onBack?: () => void;
@@ -320,34 +327,59 @@ export function Screen({
   footer?: ReactNode;
   headerEnd?: ReactNode;
   className?: string;
+  large?: boolean;
 }) {
   const t = useT();
   return (
     <div data-family={family} className="app-backdrop min-h-dvh">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
         {(title || onBack || headerEnd) && (
-          <header className="safe-top bg-bg/80 sticky top-0 z-20 backdrop-blur-xl">
-            <div className="flex h-16 items-center gap-1.5 px-3">
-              {onBack && <IconButton label={t('common.back')} icon={IconBack} onClick={onBack} />}
-              <h1 className={cn('min-w-0 flex-1 truncate text-lg font-semibold', !onBack && 'ps-1')}>
+          <header className="safe-top material sticky top-0 z-20 shadow-[0_0.5px_0_var(--hairline)]">
+            <div className="relative flex h-13 items-center gap-1 px-2">
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  aria-label={t('common.back')}
+                  title={t('common.back')}
+                  className="text-accent flex h-12 min-w-12 items-center justify-center rounded-xl active:opacity-50"
+                >
+                  <IconBack size={26} />
+                </button>
+              )}
+              <h1
+                className={cn(
+                  'pointer-events-none absolute inset-x-16 truncate text-center text-[17px] font-semibold',
+                  large && 'sr-only',
+                )}
+              >
                 {title}
               </h1>
-              {headerEnd && <div className="flex items-center gap-1">{headerEnd}</div>}
+              {headerEnd && <div className="ms-auto flex items-center gap-1">{headerEnd}</div>}
             </div>
-            <div className="carpet-band" aria-hidden />
           </header>
         )}
-        <main className={cn('animate-page flex flex-1 flex-col gap-4 px-4 pt-4 pb-6', className)}>
+        <main className={cn('animate-page flex flex-1 flex-col gap-4 px-4 pt-3 pb-6', className)}>
+          {large && title && (
+            <div aria-hidden className="font-display text-[34px] leading-[1.25]">
+              {title}
+            </div>
+          )}
           {children}
         </main>
         {footer && (
-          <footer className="safe-bottom border-hairline bg-bg/80 sticky bottom-0 z-20 flex flex-col gap-2 border-t px-4 pt-3 backdrop-blur-xl">
+          <footer className="safe-bottom material sticky bottom-0 z-20 flex flex-col gap-2 px-4 pt-3 shadow-[0_-0.5px_0_var(--hairline)]">
             {footer}
           </footer>
         )}
       </div>
     </div>
   );
+}
+
+/** an iOS inset grouped list: children are rows, divided by inset hairlines */
+export function Group({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('ios-group flex flex-col', className)}>{children}</div>;
 }
 
 export function SectionTitle({
@@ -360,8 +392,8 @@ export function SectionTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className={cn('mt-2 flex items-center gap-2', className)}>
-      <h2 className="text-muted flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">{children}</h2>
+    <div className={cn('mt-3 -mb-2 flex items-center gap-2 ps-4', className)}>
+      <h2 className="text-muted flex min-w-0 flex-1 items-center gap-2 text-[13px]">{children}</h2>
       {action}
     </div>
   );
@@ -390,20 +422,27 @@ export function ListRow({
   const body = (
     <>
       {Icon && (
+        // the Settings-app icon: a white glyph on a small tinted rounded square
         <span
-          className={cn('grid size-6 shrink-0 place-items-center', danger ? 'text-danger' : 'text-muted')}
+          className={cn(
+            'grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white',
+            danger ? 'bg-danger' : 'bg-accent text-accent-ink',
+          )}
         >
-          <Icon size={20} />
+          <Icon size={18} />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn('font-medium', danger && 'text-danger')}>{label}</span>
-        {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
+        <span className={cn('text-[17px]', danger && 'text-danger')}>{label}</span>
+        {hint && <span className="text-muted text-[13px] leading-5">{hint}</span>}
       </span>
       {trailing}
     </>
   );
-  const cls = 'surface pressable flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-2 text-start';
+  const cls = cn(
+    'surface pressable flex min-h-13 w-full items-center gap-3 rounded-[var(--radius-card)] px-4 py-2 text-start',
+    Icon && '[--sep-inset:58px]',
+  );
   if (href)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={cls} data-testid={testId}>
@@ -461,25 +500,31 @@ export function Sheet({
             onClick={onClose}
           />
           <m.div
-            className="border-hairline bg-surface shadow-lift relative flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-[20px] border"
+            className="bg-bg-2 shadow-lift relative flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-[20px]"
+            // a critically damped spring (no bounce: it opened from a tap, not a flick)
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%', transition: { duration: 0.18, ease: 'easeIn' } }}
-            transition={{ duration: 0.28, ease: EASE }}
+            exit={{ y: '100%', transition: { type: 'spring', bounce: 0, duration: 0.3 } }}
+            transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
           >
-            <div className="bg-border mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" aria-hidden />
-            <div className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-1">
+            <div className="bg-fill-strong mx-auto mt-1.5 h-[5px] w-9 shrink-0 rounded-full" aria-hidden />
+            <div className="relative flex h-12 shrink-0 items-center px-3">
               {title && (
-                <h2 id={id} className="min-w-0 flex-1 text-lg font-semibold">
+                <h2 id={id} className="absolute inset-x-14 truncate text-center text-[17px] font-semibold">
                   {title}
                 </h2>
               )}
-              <IconButton
-                label={t('common.close')}
-                icon={IconClose}
-                className="ms-auto -me-2"
+              <button
+                type="button"
                 onClick={onClose}
-              />
+                aria-label={t('common.close')}
+                title={t('common.close')}
+                className="ms-auto grid size-12 place-items-center active:opacity-50"
+              >
+                <span className="bg-fill text-muted grid size-[30px] place-items-center rounded-full">
+                  <IconClose size={16} />
+                </span>
+              </button>
             </div>
             <div
               className={cn('flex flex-col gap-3 overflow-y-auto px-4 pt-1', footer ? 'pb-3' : 'safe-bottom')}
@@ -487,7 +532,7 @@ export function Sheet({
               {children}
             </div>
             {footer && (
-              <div className="safe-bottom border-hairline flex shrink-0 flex-col gap-2 border-t px-4 pt-3">
+              <div className="safe-bottom flex shrink-0 flex-col gap-2 px-4 pt-3 shadow-[0_-0.5px_0_var(--hairline)]">
                 {footer}
               </div>
             )}
@@ -507,12 +552,12 @@ export const TextField = forwardRef<
   const fid = id ?? auto;
   return (
     <label htmlFor={fid} className="flex flex-col gap-1.5">
-      {label && <span className="text-muted text-sm font-medium">{label}</span>}
+      {label && <span className="text-muted ps-4 text-[13px]">{label}</span>}
       <input
         ref={ref}
         id={fid}
         className={cn(
-          'border-hairline bg-surface-2 placeholder:text-muted/60 focus:border-accent/70 h-14 rounded-xl border px-4 text-base font-medium transition-colors duration-150 outline-none disabled:opacity-50',
+          'bg-surface placeholder:text-muted focus:border-accent h-13 w-full min-w-0 rounded-[var(--radius-card)] border border-transparent px-4 text-[17px] transition-colors duration-150 outline-none disabled:opacity-50',
           className,
         )}
         {...props}
@@ -601,9 +646,9 @@ export function Stepper({
   };
   const dec = useHoldRepeat(move(-1));
   const inc = useHoldRepeat(move(1));
-  const stepBtn = 'bg-surface border-hairline size-12 touch-none rounded-lg border text-text';
+  const stepBtn = 'bg-fill text-accent size-12 touch-none rounded-full';
   return (
-    <div className="border-hairline bg-surface-2 flex items-center justify-between gap-3 rounded-xl border p-1 ps-4">
+    <div className="bg-surface flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-card)] p-1 ps-4">
       <span className="flex min-w-0 flex-col">
         <span className="leading-6 font-medium">{label}</span>
         {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
@@ -659,22 +704,23 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="border-hairline bg-surface-2 pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-start active:[transform:scale(.99)]"
+      className="bg-surface flex min-h-13 w-full items-center justify-between gap-3 rounded-[var(--radius-card)] px-4 py-2 text-start"
     >
       <span className="flex min-w-0 flex-col">
         <span className="leading-6 font-medium">{label}</span>
         {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
       </span>
+      {/* UISwitch: 51×31, green when on, a white knob with a soft shadow */}
       <span
         className={cn(
-          'relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200',
-          checked ? 'bg-accent' : 'bg-surface-3 ring-border ring-1 ring-inset',
+          'relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200',
+          checked ? 'bg-success' : 'bg-fill-strong',
         )}
       >
         <span
           className={cn(
-            'absolute top-1 size-5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/.35)] transition-[inset-inline-start] duration-200 ease-[var(--ease-out)]',
-            checked ? 'start-6' : 'start-1',
+            'absolute top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/.15),0_3px_1px_rgb(0_0_0/.06)] transition-[inset-inline-start] duration-200 ease-[var(--ease-out)]',
+            checked ? 'start-[22px]' : 'start-[2px]',
           )}
         />
       </span>
@@ -708,7 +754,7 @@ export function ChipSelect({
   };
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <span className="text-muted text-sm font-medium">{label}</span>}
+      {label && <span className="text-muted ps-4 text-[13px]">{label}</span>}
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <Chip key={o.value} on={on(o.value)} onClick={() => toggle(o.value)}>
@@ -742,12 +788,12 @@ export function Chip({
       onClick={onClick}
       data-testid={testId}
       className={cn(
-        'pressable inline-flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-medium',
-        on ? 'border-accent/60 bg-accent/10 text-text' : 'border-hairline bg-surface-2 text-muted',
+        'pressable inline-flex h-12 items-center gap-2 rounded-full px-4 text-[15px] font-medium',
+        on ? 'bg-accent text-accent-ink' : 'bg-fill text-text',
         className,
       )}
     >
-      {on && <IconCheck size={14} className="text-accent" />}
+      {on && <IconCheck size={14} />}
       {children}
     </button>
   );
@@ -766,12 +812,8 @@ export function Segmented<V extends string>({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <span className="text-muted text-sm font-medium">{label}</span>}
-      <div
-        className="border-hairline bg-surface-2 flex gap-1 rounded-xl border p-1"
-        role="radiogroup"
-        aria-label={label}
-      >
+      {label && <span className="text-muted ps-4 text-[13px]">{label}</span>}
+      <div className="bg-fill flex gap-0.5 rounded-[11px] p-0.5" role="radiogroup" aria-label={label}>
         {options.map((o) => (
           <button
             key={o.value}
@@ -780,10 +822,8 @@ export function Segmented<V extends string>({
             aria-checked={o.value === value}
             onClick={() => onChange(o.value)}
             className={cn(
-              'min-h-12 flex-1 rounded-lg border px-2 text-sm font-medium transition-colors duration-150',
-              o.value === value
-                ? 'border-hairline bg-surface-3 text-text shadow-[var(--highlight)]'
-                : 'text-muted hover:text-text border-transparent',
+              'min-h-11 flex-1 rounded-[9px] px-2 text-[15px] transition-colors duration-150',
+              o.value === value ? 'seg-on text-text font-semibold' : 'text-text',
             )}
           >
             {o.label}
@@ -968,7 +1008,7 @@ export function Handoff({ name, onReady, reason }: { name: string; onReady: () =
       <span className="ring-accent/50 rounded-full ring-2 ring-offset-4 ring-offset-[var(--bg)]">
         <Avatar name={name} size={112} />
       </span>
-      <h2 className="font-display text-5xl" data-testid="handoff-name">
+      <h2 className="font-display text-4xl" data-testid="handoff-name">
         {name}
       </h2>
       {reason && <p className="text-muted max-w-xs">{reason}</p>}
@@ -994,7 +1034,7 @@ export function PlayerPicker({
   badge?: (id: string) => ReactNode;
 }) {
   return (
-    <div className="stagger grid grid-cols-1 gap-2" role="listbox">
+    <div className="ios-group stagger flex flex-col" role="listbox">
       {players.map((p) => (
         <PlayerChip
           key={p.id}

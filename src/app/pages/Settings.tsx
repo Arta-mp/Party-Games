@@ -11,7 +11,18 @@ import {
   IconVolume,
   IconWifi,
 } from '@/ui/icons';
-import { Avatar, Button, Card, ListRow, Screen, SectionTitle, Segmented, TextField, Toggle } from '@/ui/kit';
+import {
+  Avatar,
+  Button,
+  Card,
+  Group,
+  ListRow,
+  Screen,
+  SectionTitle,
+  Segmented,
+  TextField,
+  Toggle,
+} from '@/ui/kit';
 import { cn } from '@/ui/cn';
 import { THEMES, useSettings, type ThemeId, type TransportKind } from '../settings';
 
@@ -52,8 +63,8 @@ export function SettingsPage() {
               onClick={() => s.set({ theme: id })}
               data-testid={`theme-${id}`}
               className={cn(
-                'pressable flex min-h-12 flex-col items-stretch gap-1.5 rounded-2xl border p-1.5 text-xs font-bold',
-                on ? 'border-accent ring-accent ring-2' : 'border-hairline bg-surface-2',
+                'pressable flex min-h-12 flex-col items-stretch gap-1.5 rounded-[var(--radius-card)] border-2 p-1.5 text-[13px]',
+                on ? 'border-accent bg-surface' : 'bg-surface border-transparent',
               )}
             >
               <span
@@ -91,12 +102,14 @@ export function SettingsPage() {
       <SectionTitle>
         <IconVolume size={16} /> {t('settings.feedback')}
       </SectionTitle>
-      <Toggle label={t('settings.sound')} checked={s.sound} onChange={(sound) => s.set({ sound })} />
-      <Toggle
-        label={t('settings.vibration')}
-        checked={s.vibration}
-        onChange={(vibration) => s.set({ vibration })}
-      />
+      <Group>
+        <Toggle label={t('settings.sound')} checked={s.sound} onChange={(sound) => s.set({ sound })} />
+        <Toggle
+          label={t('settings.vibration')}
+          checked={s.vibration}
+          onChange={(vibration) => s.set({ vibration })}
+        />
+      </Group>
 
       <SectionTitle>
         <IconWifi size={16} /> {t('settings.network')}
@@ -112,7 +125,7 @@ export function SettingsPage() {
           { value: 'broadcast', label: t('settings.sameDevice') },
         ]}
       />
-      <Card className="bg-surface-2/60 flex flex-col gap-3">
+      <Card className="flex flex-col gap-3 bg-transparent p-0">
         <TextField
           label={t('settings.turnUrl')}
           value={s.turnUrl}
@@ -140,19 +153,21 @@ export function SettingsPage() {
       <SectionTitle>
         <IconInfo size={16} /> {t('settings.about')}
       </SectionTitle>
-      <ListRow
-        icon={IconGraduation}
-        label={t('settings.replayTutorial')}
-        onClick={() => s.set({ tutorialSeen: false })}
-        trailing={<IconForward size={18} className="text-muted" />}
-      />
-      <ListRow
-        icon={IconGithub}
-        label="GitHub"
-        hint={t('settings.aboutText')}
-        href="https://github.com/Arta-mp/Party-Games"
-        trailing={<span className="ltr text-muted text-xs">v{__APP_VERSION__}</span>}
-      />
+      <Group>
+        <ListRow
+          icon={IconGraduation}
+          label={t('settings.replayTutorial')}
+          onClick={() => s.set({ tutorialSeen: false })}
+          trailing={<IconForward size={18} className="text-muted" />}
+        />
+        <ListRow
+          icon={IconGithub}
+          label="GitHub"
+          hint={t('settings.aboutText')}
+          href="https://github.com/Arta-mp/Party-Games"
+          trailing={<span className="ltr text-muted text-[13px]">v{__APP_VERSION__}</span>}
+        />
+      </Group>
     </Screen>
   );
 }

@@ -4,7 +4,7 @@ import { useIdentity } from '@/core/identity/store';
 import { CODE_RE, normalizeCode } from '@/core/net/code';
 import { FAMILIES, gamesOf } from '@/games/registry';
 import { useNum, useT } from '@/i18n';
-import { Avatar, Badge, Button, Card, Notice, Screen, SectionTitle, Sheet, TextField } from '@/ui/kit';
+import { Avatar, Badge, Button, Card, Group, Notice, Screen, SectionTitle, Sheet, TextField } from '@/ui/kit';
 import { IconForward, IconGlobe, IconKey, IconPencil, IconPhone, IconSettings } from '@/ui/icons';
 import { FAMILY_ICON } from '../familyIcons';
 import { GameCard } from '../components/GamePicker';
@@ -35,23 +35,24 @@ export function Home() {
 
   return (
     <Screen
-      title={<span className="font-display text-2xl">{t('app.name')}</span>}
+      large
+      title={t('app.name')}
       headerEnd={
         <Link
           to="/settings"
           aria-label={t('settings.title')}
-          className="border-hairline bg-surface-2 pressable flex h-10 items-center gap-2 rounded-full border py-1 ps-1 pe-3"
+          className="bg-fill pressable flex h-10 items-center gap-2 rounded-full py-1 ps-1 pe-3"
           data-testid="me-chip"
         >
           <Avatar name={name} size={32} />
-          <span className="max-w-24 truncate text-sm font-medium">{name}</span>
+          <span className="max-w-24 truncate text-[15px] font-medium">{name}</span>
         </Link>
       }
     >
       <section className="animate-pop flex flex-col gap-3">
-        <div className="pt-2 pb-2">
-          <h2 className="font-display text-4xl">{t('home.hello')}</h2>
-          <p className="text-muted mt-2 text-sm leading-7">{t('home.tagline')}</p>
+        <div className="pb-1">
+          <h2 className="text-[22px] leading-8 font-bold">{t('home.hello')}</h2>
+          <p className="text-muted mt-1 text-[15px] leading-7">{t('home.tagline')}</p>
         </div>
         <Button
           size="xl"
@@ -73,12 +74,12 @@ export function Home() {
             }
           }}
         >
-          <IconGlobe size={24} />
+          <IconGlobe size={26} />
           <span className="flex flex-1 flex-col gap-1 leading-tight">
-            <span className="text-lg">{t('home.create')}</span>
-            <span className="text-sm font-normal opacity-75">{t('home.createHint')}</span>
+            <span className="text-[17px]">{t('home.create')}</span>
+            <span className="text-[13px] font-normal opacity-80">{t('home.createHint')}</span>
           </span>
-          <IconForward size={20} className="opacity-60" />
+          <IconForward size={20} className="opacity-70" />
         </Button>
         {createFailed && (
           <div role="alert" className="animate-pop">
@@ -103,35 +104,37 @@ export function Home() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Link
+      <Group>
+        <NavRow
           to="/custom"
-          className="surface pressable flex h-14 items-center gap-3 rounded-xl px-4 text-sm font-medium"
-        >
-          <IconPencil size={18} className="text-muted" /> {t('home.custom')}
-        </Link>
-        <Link
+          icon={<IconPencil size={18} />}
+          tint="bg-[#ff9f0a] text-black"
+          label={t('home.custom')}
+        />
+        <NavRow
           to="/settings"
-          className="surface pressable flex h-14 items-center gap-3 rounded-xl px-4 text-sm font-medium"
-        >
-          <IconSettings size={18} className="text-muted" /> {t('settings.title')}
-        </Link>
-      </div>
+          icon={<IconSettings size={18} />}
+          tint="bg-[#8e8e93] text-white"
+          label={t('settings.title')}
+        />
+      </Group>
 
       <SectionTitle className="mt-6">{t('home.allGames', { n: num(total) })}</SectionTitle>
       {FAMILIES.map((f) => {
         const Icon = FAMILY_ICON[f.id];
         return (
           <section key={f.id} data-family={f.id} className="mt-2 flex flex-col gap-2">
-            <div className="flex items-center gap-3 pb-1">
-              <Icon size={20} className="text-accent" />
+            <div className="flex items-center gap-3 px-1 pb-1">
+              <span className="bg-accent text-accent-ink grid size-[30px] shrink-0 place-items-center rounded-[8px]">
+                <Icon size={18} />
+              </span>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base leading-6 font-semibold">{t(`family.${f.id}`)}</h3>
-                <p className="text-muted text-xs leading-5">{t(`family.${f.id}.desc`)}</p>
+                <h3 className="text-[17px] leading-6 font-semibold">{t(`family.${f.id}`)}</h3>
+                <p className="text-muted text-[13px] leading-5">{t(`family.${f.id}.desc`)}</p>
               </div>
               <Badge>{num(gamesOf(f.id).length)}</Badge>
             </div>
-            <div className="stagger flex flex-col gap-2">
+            <div className="ios-group flex flex-col">
               {gamesOf(f.id).map((g) => (
                 <GameCard key={g.id} meta={g} onClick={() => setHow(g.id)} />
               ))}
@@ -178,6 +181,17 @@ export function Home() {
   );
 }
 
+/** an iOS Settings-style navigation row: tinted icon square, label, chevron */
+function NavRow({ to, icon, tint, label }: { to: string; icon: ReactNode; tint: string; label: string }) {
+  return (
+    <Link to={to} className="pressable flex min-h-13 items-center gap-3 px-4 text-[17px] [--sep-inset:58px]">
+      <span className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] ${tint}`}>{icon}</span>
+      <span className="flex-1">{label}</span>
+      <IconForward size={18} className="text-muted" />
+    </Link>
+  );
+}
+
 function ActionTile({
   icon,
   label,
@@ -196,12 +210,14 @@ function ActionTile({
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className="surface pressable hover:bg-surface-2 flex min-h-28 flex-col items-start justify-between gap-4 rounded-[var(--radius-card)] p-4 text-start"
+      className="surface pressable flex h-37 flex-col items-start justify-between gap-3 rounded-[var(--radius-card)] p-4 text-start"
     >
-      <span className="text-muted">{icon}</span>
-      <span className="flex flex-col gap-1">
-        <span className="font-semibold">{label}</span>
-        <span className="text-muted text-xs leading-5">{hint}</span>
+      <span className="bg-accent text-accent-ink grid size-[30px] place-items-center rounded-[8px]">
+        {icon}
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[17px] font-semibold">{label}</span>
+        <span className="text-muted line-clamp-2 text-[13px] leading-5">{hint}</span>
       </span>
     </button>
   );

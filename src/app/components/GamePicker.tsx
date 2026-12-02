@@ -32,13 +32,13 @@ export function GameCard({
       data-testid={testId ?? `game-${meta.id}`}
       aria-pressed={selected}
       className={cn(
-        'surface pressable group hover:bg-surface-2 flex min-h-18 w-full items-center gap-3 rounded-xl px-4 py-3 text-start disabled:opacity-40',
+        'surface pressable group flex min-h-18 w-full items-center gap-3 rounded-[var(--radius-card)] px-4 py-3 text-start disabled:opacity-40',
         selected && 'border-accent/70 bg-accent/10',
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="leading-6 font-medium">{t(`game.${meta.id}.name`)}</span>
-        <span className="text-muted line-clamp-2 text-xs leading-5">{t(`game.${meta.id}.desc`)}</span>
+        <span className="text-[17px] leading-6">{t(`game.${meta.id}.name`)}</span>
+        <span className="text-muted line-clamp-2 text-[13px] leading-5">{t(`game.${meta.id}.desc`)}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-2">
         <Badge className="tabular">
@@ -79,24 +79,19 @@ export function GamePicker({
         const fits = games.filter((g) => playable(g, playerCount, mode)).length;
         const Icon = FAMILY_ICON[f.id];
         return (
-          <div
-            key={f.id}
-            data-family={f.id}
-            className={cn(
-              'border-hairline rounded-2xl border p-1 transition-colors duration-150',
-              isOpen ? 'bg-surface-2' : 'bg-surface',
-            )}
-          >
+          <div key={f.id} data-family={f.id} className={cn('ios-group transition-colors duration-150')}>
             <button
               type="button"
-              className="pressable flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-start"
+              className="pressable flex min-h-14 w-full items-center gap-3 px-4 text-start"
               onClick={() => setOpen(isOpen ? '' : f.id)}
               aria-expanded={isOpen}
               data-testid={`family-${f.id}`}
             >
-              <Icon size={20} className="text-accent" />
+              <span className="bg-accent text-accent-ink grid size-[30px] shrink-0 place-items-center rounded-[8px]">
+                <Icon size={18} />
+              </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-base leading-6 font-medium">{t(`family.${f.id}`)}</span>
+                <span className="text-[17px] leading-6">{t(`family.${f.id}`)}</span>
                 <span className="text-muted text-xs">
                   {t('picker.fits', { n: num(fits), total: num(games.length) })}
                 </span>
@@ -110,7 +105,7 @@ export function GamePicker({
               />
             </button>
             {isOpen && (
-              <div className="stagger flex flex-col gap-2 p-1">
+              <div className="flex flex-col">
                 {games.map((g) => (
                   <GameCard
                     key={g.id}

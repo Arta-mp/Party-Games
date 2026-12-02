@@ -1,21 +1,19 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/vazirmatn';
-/* display face for the big moments only (titles, names, reveals); Arabic-script subset only */
-@import '@fontsource/lalezar/arabic-400.css';
 
 /* ------------------------------------------------------------------
-   Theme «دورهمی»: a Persian living room at game night.
-   - Chrome: neutral graphite surfaces in the iPhone's own dark steps (no tinted backgrounds: a
-     navy or brown screen read as generated), three text roles, and an off-white primary button with
-     dark text. The accent is saffron (زعفران).
-   - Each game family takes one dye from the carpet as its accent: turquoise, madder, saffron, lapis,
-     pomegranate, brass. It colours the primary action, the selection, the screen's carpet border and
-     the game's own moments, never the surfaces.
-   - Type: Vazirmatn for the interface, Lalezar (a hand-lettered Persian display face) with restraint
-     for the big moments: the home headline, names being handed the phone, reveals, results.
-   - Signature: a thin carpet border (حاشیه‌ی فرش) under every screen header, in the family's dye,
-     and the same knot pattern on the back of every secret card. Counts sit on small keycaps.
-   No glows, no hue gradients. Other themes are opt-in via [data-theme] (app/settings.ts).
+   Theme: Apple / iOS (see the apple-design skill).
+   - Colours are Apple's system colours: grouped backgrounds (black / #1C1C1E cards in dark,
+     #F2F2F7 / white cards in light), label + secondary label, translucent fills and separators,
+     and a tint per game family taken from the system palette (blue, red, orange, cyan, indigo,
+     pink, yellow).
+   - Controls look and behave like UIKit: filled tint buttons that dim on press, gray-fill
+     secondary buttons with tinted labels, the green switch, the segmented control, inset grouped
+     lists with inset separators, sheets with a grabber and a round close button, and a translucent
+     navigation bar with a large title on top-level screens.
+   - Type follows the iOS scale (Large Title 34 bold, Headline 17 semibold, Body 17, Subheadline 15,
+     Footnote 13) in Vazirmatn, so Persian looks identical on every phone.
+   Dark is the default; other themes are opt-in via [data-theme] (app/settings.ts).
 ------------------------------------------------------------------- */
 /*
    Colours are stored as "R G B" triplets (--x-rgb) and turned into colours below. Translucent tints are
@@ -24,191 +22,191 @@
    to the solid colour. The build rewrites Tailwind's color-mix() output the same way (vite.config.ts).
 */
 :root {
-  /* شب: neutral graphite (iOS dark grouped steps) */
-  --bg-rgb: 10 10 11;
-  --bg-2-rgb: 16 16 18;
+  /* شب: iOS dark, grouped */
+  --bg-rgb: 0 0 0;
+  --bg-2-rgb: 18 18 20;
   --surface-rgb: 28 28 30;
-  --surface-2-rgb: 38 38 41;
-  --surface-3-rgb: 50 50 54;
-  --border-rgb: 62 62 66;
-  --text-rgb: 242 242 245;
-  --muted-rgb: 152 152 160;
-  --brand-rgb: 242 178 56;
-  --brand-ink-rgb: 40 24 0;
-  --danger-rgb: 232 96 84;
-  --success-rgb: 70 198 170;
+  --surface-2-rgb: 44 44 46;
+  --surface-3-rgb: 58 58 60;
+  --border-rgb: 56 56 58;
+  --text-rgb: 255 255 255;
+  --muted-rgb: 152 152 159;
+  --brand-rgb: 10 132 255;
+  --brand-ink-rgb: 255 255 255;
+  --danger-rgb: 255 69 58;
+  --success-rgb: 48 209 88;
   --accent-rgb: var(--brand-rgb);
   --accent-ink-rgb: var(--brand-ink-rgb);
-  --hairline: rgb(255 255 255 / 0.08);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow: 0 10px 28px -14px rgb(0 0 0 / 0.6);
-  --shadow-lg: 0 24px 56px -24px rgb(0 0 0 / 0.8);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --scrim: rgb(0 0 0 / 0.6);
+  /* systemFill / separator */
+  --fill: rgb(118 118 128 / 0.24);
+  --fill-strong: rgb(118 118 128 / 0.36);
+  --hairline: rgb(84 84 88 / 0.65);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 16px 48px rgb(0 0 0 / 0.5);
+  --highlight: inset 0 0 0 0 transparent;
+  --scrim: rgb(0 0 0 / 0.5);
+  --knob: 255 255 255;
   color-scheme: dark;
 }
 
-/* every dark theme shares the dark family accents; light ones the light accents */
+/* every dark theme shares the dark family tints; light ones the light tints */
 :root[data-tone='light'] {
-  --hairline: rgb(0 0 0 / 0.09);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow: 0 8px 24px rgb(0 0 0 / 0.06);
-  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.1);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
-  --scrim: rgb(0 0 0 / 0.35);
+  --fill: rgb(120 120 128 / 0.12);
+  --fill-strong: rgb(120 120 128 / 0.2);
+  --hairline: rgb(60 60 67 / 0.29);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.12);
+  --scrim: rgb(0 0 0 / 0.3);
   color-scheme: light;
 }
 
-/* روز: neutral light (iOS grouped light steps) */
+/* روز: iOS light, grouped */
 :root[data-theme='light'] {
   --bg-rgb: 242 242 247;
-  --bg-2-rgb: 235 235 240;
+  --bg-2-rgb: 229 229 234;
   --surface-rgb: 255 255 255;
-  --surface-2-rgb: 238 238 242;
-  --surface-3-rgb: 226 226 232;
-  --border-rgb: 209 209 214;
-  --text-rgb: 28 28 30;
+  --surface-2-rgb: 238 238 240;
+  --surface-3-rgb: 229 229 234;
+  --border-rgb: 198 198 200;
+  --text-rgb: 0 0 0;
   --muted-rgb: 108 108 112;
-  /* deep saffron with white ink for 4.5:1 */
-  --brand-rgb: 166 104 0;
+  --brand-rgb: 0 122 255;
   --brand-ink-rgb: 255 255 255;
-  --danger-rgb: 190 52 44;
-  --success-rgb: 0 120 104;
+  --danger-rgb: 255 59 48;
+  --success-rgb: 52 199 89;
 }
 
 /* سیاه مطلق: true black for OLED screens (saves battery) */
 :root[data-theme='amoled'] {
   --bg-rgb: 0 0 0;
   --bg-2-rgb: 5 5 7;
-  --surface-rgb: 13 13 16;
-  --surface-2-rgb: 23 23 28;
-  --surface-3-rgb: 33 33 40;
-  --border-rgb: 40 40 49;
-  --text-rgb: 246 242 234;
-  --muted-rgb: 160 160 173;
-  --hairline: rgb(255 255 255 / 0.09);
+  --surface-rgb: 16 16 18;
+  --surface-2-rgb: 28 28 30;
+  --surface-3-rgb: 44 44 46;
+  --border-rgb: 44 44 46;
+  --hairline: rgb(84 84 88 / 0.5);
   --scrim: rgb(0 0 0 / 0.75);
 }
 
-/* اقیانوس: deep teal sea */
+/* اقیانوس: deep sea */
 :root[data-theme='ocean'] {
-  --bg-rgb: 6 20 24;
-  --bg-2-rgb: 8 26 31;
-  --surface-rgb: 12 33 39;
-  --surface-2-rgb: 18 44 51;
-  --surface-3-rgb: 26 56 64;
-  --border-rgb: 34 68 77;
-  --text-rgb: 232 246 245;
-  --muted-rgb: 146 182 184;
-  --brand-rgb: 92 214 214;
-  --brand-ink-rgb: 0 34 36;
-  --scrim: rgb(2 10 12 / 0.7);
+  --bg-rgb: 4 16 22;
+  --bg-2-rgb: 8 24 31;
+  --surface-rgb: 12 33 42;
+  --surface-2-rgb: 20 46 57;
+  --surface-3-rgb: 30 60 72;
+  --border-rgb: 36 70 82;
+  --text-rgb: 236 248 250;
+  --muted-rgb: 140 176 186;
+  --brand-rgb: 100 210 255;
+  --brand-ink-rgb: 0 30 44;
+  --scrim: rgb(0 8 12 / 0.6);
 }
 
 /* جنگل */
 :root[data-theme='forest'] {
-  --bg-rgb: 10 18 13;
-  --bg-2-rgb: 13 23 17;
-  --surface-rgb: 18 30 23;
-  --surface-2-rgb: 26 41 32;
-  --surface-3-rgb: 35 53 42;
+  --bg-rgb: 8 16 11;
+  --bg-2-rgb: 12 22 16;
+  --surface-rgb: 18 31 23;
+  --surface-2-rgb: 27 43 33;
+  --surface-3-rgb: 37 56 44;
   --border-rgb: 44 64 51;
-  --text-rgb: 236 244 236;
-  --muted-rgb: 156 180 162;
-  --brand-rgb: 176 214 92;
-  --brand-ink-rgb: 24 36 0;
-  --scrim: rgb(3 8 5 / 0.7);
+  --text-rgb: 236 246 238;
+  --muted-rgb: 150 178 158;
+  --brand-rgb: 48 209 88;
+  --brand-ink-rgb: 0 30 10;
+  --scrim: rgb(0 6 3 / 0.6);
 }
 
 /* غروب */
 :root[data-theme='sunset'] {
-  --bg-rgb: 24 12 20;
-  --bg-2-rgb: 30 15 25;
+  --bg-rgb: 22 10 18;
+  --bg-2-rgb: 28 13 23;
   --surface-rgb: 38 19 31;
-  --surface-2-rgb: 50 26 41;
-  --surface-3-rgb: 63 34 52;
-  --border-rgb: 76 42 63;
-  --text-rgb: 252 238 238;
-  --muted-rgb: 200 164 180;
-  --brand-rgb: 246 140 82;
-  --brand-ink-rgb: 46 18 0;
-  --scrim: rgb(12 3 9 / 0.7);
+  --surface-2-rgb: 52 27 42;
+  --surface-3-rgb: 66 35 54;
+  --border-rgb: 78 42 64;
+  --text-rgb: 255 240 244;
+  --muted-rgb: 198 160 178;
+  --brand-rgb: 255 159 10;
+  --brand-ink-rgb: 40 18 0;
+  --scrim: rgb(10 2 8 / 0.6);
 }
 
 /* کاغذی: warm light */
 :root[data-theme='sand'] {
-  --bg-rgb: 245 239 228;
-  --bg-2-rgb: 238 230 215;
-  --surface-rgb: 253 250 244;
-  --surface-2-rgb: 241 234 220;
-  --surface-3-rgb: 230 220 201;
-  --border-rgb: 218 204 180;
-  --text-rgb: 43 31 20;
+  --bg-rgb: 244 239 229;
+  --bg-2-rgb: 236 229 215;
+  --surface-rgb: 253 251 246;
+  --surface-2-rgb: 240 233 220;
+  --surface-3-rgb: 229 219 201;
+  --border-rgb: 214 201 178;
+  --text-rgb: 40 30 20;
   --muted-rgb: 106 90 70;
-  --brand-rgb: 168 74 32;
+  --brand-rgb: 162 132 94;
   --brand-ink-rgb: 255 255 255;
-  --danger-rgb: 190 48 44;
-  --success-rgb: 30 116 60;
-  --hairline: rgb(80 50 20 / 0.11);
-  --shadow-sm: 0 1px 2px rgb(80 50 20 / 0.08);
-  --shadow: 0 10px 26px -14px rgb(80 50 20 / 0.24);
-  --shadow-lg: 0 20px 44px -20px rgb(80 50 20 / 0.3);
+  --danger-rgb: 200 50 44;
+  --success-rgb: 40 140 70;
+  --hairline: rgb(80 50 20 / 0.2);
 }
 
-/* the carpet dyes: one per game family */
+/* game families: one system tint each */
 [data-family='hidden-word'] {
-  /* turquoise (فیروزه) */
-  --accent-rgb: 74 202 188;
-  --accent-ink-rgb: 0 38 34;
+  /* systemCyan */
+  --accent-rgb: 100 210 255;
+  --accent-ink-rgb: 0 0 0;
 }
 [data-family='social-deduction'] {
-  /* madder red (روناس) */
-  --accent-rgb: 236 98 86;
-  --accent-ink-rgb: 44 6 2;
+  /* systemRed */
+  --accent-rgb: 255 69 58;
+  --accent-ink-rgb: 255 255 255;
 }
 [data-family='word-guess'] {
-  /* saffron (زعفران) */
-  --accent-rgb: 242 178 56;
-  --accent-ink-rgb: 40 24 0;
+  /* systemOrange */
+  --accent-rgb: 255 159 10;
+  --accent-ink-rgb: 0 0 0;
 }
 [data-family='team-board'] {
-  /* lapis (لاجورد), lightened to read on the night surfaces */
-  --accent-rgb: 124 158 255;
-  --accent-ink-rgb: 8 16 48;
+  /* systemIndigo */
+  --accent-rgb: 94 92 230;
+  --accent-ink-rgb: 255 255 255;
 }
 [data-family='card'] {
-  /* brass (برنج) */
-  --accent-rgb: 216 190 118;
-  --accent-ink-rgb: 38 28 0;
+  /* systemYellow */
+  --accent-rgb: 255 214 10;
+  --accent-ink-rgb: 0 0 0;
 }
 [data-family='party'] {
-  /* pomegranate (انار) */
-  --accent-rgb: 238 102 140;
-  --accent-ink-rgb: 46 2 18;
+  /* systemPink */
+  --accent-rgb: 255 55 95;
+  --accent-ink-rgb: 255 255 255;
 }
 
 :root[data-tone='light'] [data-family='hidden-word'] {
-  --accent-rgb: 0 122 110;
+  --accent-rgb: 0 132 180;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='social-deduction'] {
-  --accent-rgb: 190 52 44;
+  --accent-rgb: 255 59 48;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='word-guess'] {
-  --accent-rgb: 160 98 0;
+  --accent-rgb: 200 110 0;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='team-board'] {
-  --accent-rgb: 38 78 196;
+  --accent-rgb: 88 86 214;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='card'] {
-  --accent-rgb: 124 96 18;
+  /* systemBrown: yellow can't carry text on white */
+  --accent-rgb: 162 132 94;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='party'] {
-  --accent-rgb: 182 36 88;
+  --accent-rgb: 255 45 85;
   --accent-ink-rgb: 255 255 255;
 }
 
@@ -252,20 +250,24 @@
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
   --color-success: var(--success);
-  --color-team-a: #e8604f;
-  --color-team-b: #6f98ff;
+  --color-team-a: #ff453a;
+  --color-team-b: #0a84ff;
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
   --font-sans: 'Vazirmatn Variable', 'Vazirmatn', system-ui, sans-serif;
-  --font-display: 'Lalezar', 'Vazirmatn Variable', 'Vazirmatn', system-ui, sans-serif;
+  /* large titles use the interface face at Large Title weight (Apple: one family, hierarchy from size + weight) */
+  --font-display: 'Vazirmatn Variable', 'Vazirmatn', system-ui, sans-serif;
   --shadow-card: var(--shadow);
   --shadow-soft: var(--shadow-sm);
   --shadow-lift: var(--shadow-lg);
   --shadow-glow: var(--glow);
-  --radius-card: 1rem;
-  /* weights: hierarchy comes from size and colour, so the heavy steps collapse to 600 */
-  --font-weight-black: 600;
-  --font-weight-extrabold: 600;
+  /* iOS inset grouped corner */
+  --radius-card: 0.75rem;
+  /* iOS weights: Large Title bold, Headline semibold, Body regular (black/extrabold collapse to bold) */
+  --font-weight-black: 700;
+  --font-weight-extrabold: 700;
   --font-weight-bold: 600;
-  --font-weight-semibold: 500;
+  --font-weight-semibold: 600;
   /* motion tokens (mirrored in src/ui/motion.ts) */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -294,27 +296,80 @@ body {
   background: var(--bg);
 }
 
-/* Lalezar is a single heavy weight with tall marks: never synthesise bold, give it air */
+/* big moments (large titles, names, reveals): bold, Arabic script needs leading, never tracking */
 .font-display {
-  font-weight: 400 !important;
+  font-weight: 700;
   letter-spacing: 0;
-  line-height: 1.45;
+  line-height: 1.3;
 }
 
 /*
-   The signature: a carpet border (حاشیه‌ی فرش). A row of small knotted diamonds between two thin
-   rules, drawn as a mask so it takes the family's dye. Used under every screen header.
+   iOS translucent bar material: content scrolls underneath, blurred. Solid when the user asks for
+   less transparency.
 */
-.carpet-band {
-  height: 8px;
-  background: rgb(var(--accent-rgb) / 0.5);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 0h16v1H0zM0 7h16v1H0z'/%3E%3Cpath d='M8 1.5 11 4 8 6.5 5 4z'/%3E%3Ccircle cx='0' cy='4' r='1.1'/%3E%3Ccircle cx='16' cy='4' r='1.1'/%3E%3C/svg%3E")
-    0 0 / 16px 8px repeat-x;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 0h16v1H0zM0 7h16v1H0z'/%3E%3Cpath d='M8 1.5 11 4 8 6.5 5 4z'/%3E%3Ccircle cx='0' cy='4' r='1.1'/%3E%3Ccircle cx='16' cy='4' r='1.1'/%3E%3C/svg%3E")
-    0 0 / 16px 8px repeat-x;
+.material {
+  background: rgb(var(--bg-rgb) / 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
-/* the same knots as a field: the back of every secret card (hold to reveal) */
+/*
+   iOS inset grouped list: rows share one rounded container and are divided by hairlines that start
+   where the text starts (inset past the leading icon/avatar), like Settings. Rows inside drop their
+   own card look.
+*/
+/* in the components layer, so a row's own utilities (a selected row's tint) still win */
+@layer components {
+  .ios-group {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .ios-group > * {
+    position: relative;
+    border-radius: 0 !important;
+    border-color: transparent !important;
+    background-color: transparent;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  .ios-group > * + *::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    inset-inline-start: var(--sep-inset, 16px);
+    inset-inline-end: 0;
+    height: 0.5px;
+    background: var(--hairline);
+    pointer-events: none;
+  }
+  /* a cell highlights grey while touched instead of dimming */
+  .ios-group > .pressable:active,
+  .ios-group > button:active {
+    background-color: var(--fill);
+    opacity: 1;
+  }
+}
+
+/* the selected segment of a segmented control (iOS: #636366 thumb in dark, white with a shadow in light) */
+.seg-on {
+  background: rgb(99 99 102);
+}
+:root[data-tone='light'] .seg-on {
+  background: #fff;
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.12),
+    0 3px 1px rgb(0 0 0 / 0.04);
+}
+
+/* the knots field: the back of every secret card (hold to reveal) */
 .carpet-field {
   background-color: var(--surface);
   background-image:
@@ -379,24 +434,16 @@ button:disabled {
   padding-top: env(safe-area-inset-top);
 }
 
-/* surfaces: hairline border + a soft top highlight */
+/* surfaces: an iOS grouped cell (no border, no shadow: the background step is the separation) */
 .surface {
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  box-shadow: var(--highlight), var(--shadow-sm);
+  border: 1px solid transparent;
 }
 
-/*
-   The signature detail: counts, player ranges and room codes sit on small card-like keycaps, the
-   way scores are chalked on cards at a game table. Used for those and nothing else.
-*/
+/* counts and small labels: an iOS capsule on the system fill */
 .keycap {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: 6px;
-  box-shadow:
-    inset 0 -2px 0 rgb(0 0 0 / 0.16),
-    var(--highlight);
+  background: var(--fill);
+  border-radius: 999px;
 }
 
 /* press feedback for anything tappable that isn't a <Button> */
@@ -407,8 +454,10 @@ button:disabled {
     border-color 160ms var(--ease-out),
     opacity 160ms var(--ease-out);
 }
+/* iOS highlight: the control dims the instant it's touched (no shrinking) */
 .pressable:active {
-  transform: scale(0.97);
+  opacity: 0.55;
+  transition-duration: 0ms;
 }
 
 @keyframes pg-pop {

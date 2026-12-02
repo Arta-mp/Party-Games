@@ -9,13 +9,13 @@ export type TransportKind = 'nostr' | 'mqtt' | 'torrent' | 'broadcast';
  * color-scheme; `bar` is the status-bar colour (meta theme-color); `swatch` previews it in settings.
  */
 export const THEMES = {
-  dark: { tone: 'dark', bar: '#0a0a0b', swatch: ['#0a0a0b', '#262629', '#f2b238'] },
-  light: { tone: 'light', bar: '#f2f2f7', swatch: ['#f2f2f7', '#ffffff', '#a66800'] },
-  amoled: { tone: 'dark', bar: '#000000', swatch: ['#000000', '#17171c', '#f2b238'] },
-  ocean: { tone: 'dark', bar: '#061418', swatch: ['#061418', '#122c33', '#5cd6d6'] },
-  forest: { tone: 'dark', bar: '#0a120d', swatch: ['#0a120d', '#1a2920', '#b0d65c'] },
-  sunset: { tone: 'dark', bar: '#180c14', swatch: ['#180c14', '#321a29', '#f68c52'] },
-  sand: { tone: 'light', bar: '#f5efe4', swatch: ['#f5efe4', '#fdfaf4', '#a84a20'] },
+  dark: { tone: 'dark', bar: '#000000', swatch: ['#000000', '#1c1c1e', '#0a84ff'] },
+  light: { tone: 'light', bar: '#f2f2f7', swatch: ['#f2f2f7', '#ffffff', '#007aff'] },
+  amoled: { tone: 'dark', bar: '#000000', swatch: ['#000000', '#101012', '#0a84ff'] },
+  ocean: { tone: 'dark', bar: '#041016', swatch: ['#041016', '#142e39', '#64d2ff'] },
+  forest: { tone: 'dark', bar: '#08100b', swatch: ['#08100b', '#1b2b21', '#30d158'] },
+  sunset: { tone: 'dark', bar: '#160a12', swatch: ['#160a12', '#341b2a', '#ff9f0a'] },
+  sand: { tone: 'light', bar: '#f4efe5', swatch: ['#f4efe5', '#fdfbf6', '#a2845e'] },
 } as const satisfies Record<string, { tone: 'dark' | 'light'; bar: string; swatch: readonly string[] }>;
 export type ThemeId = keyof typeof THEMES;
 export const isTheme = (x: unknown): x is ThemeId => typeof x === 'string' && x in THEMES;

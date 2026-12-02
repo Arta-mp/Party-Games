@@ -126,7 +126,7 @@ export function LocalSetup() {
           add();
         }}
       >
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <TextField
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -149,14 +149,14 @@ export function LocalSetup() {
           <IconPlus size={24} />
         </Button>
       </form>
-      <div className="stagger flex flex-col gap-2">
+      <div className="ios-group flex flex-col">
         {names.map((n, i) => (
           <PlayerChip
             key={n}
             name={n}
             badges={
               i === 0 ? (
-                <Badge className="text-brand">
+                <Badge className="text-accent">
                   <IconCrown size={12} /> {t('lobby.host')}
                 </Badge>
               ) : undefined
