@@ -9,9 +9,9 @@ export type TransportKind = 'nostr' | 'mqtt' | 'torrent' | 'broadcast';
  * color-scheme; ar is the status-bar colour (meta theme-color); swatch previews it in settings.
  */
 export const THEMES = {
-  dark: { tone: 'dark', bar: '#0b0a11', swatch: ['#0b0a11', '#211e2b', '#ffcf5c'] },
-  light: { tone: 'light', bar: '#f6f4fa', swatch: ['#f6f4fa', '#ffffff', '#c08400'] },
-  amoled: { tone: 'dark', bar: '#000000', swatch: ['#000000', '#17171c', '#ffcf5c'] },
+  dark: { tone: 'dark', bar: '#141311', swatch: ['#141311', '#252320', '#f0b654'] },
+  light: { tone: 'light', bar: '#f7f6f3', swatch: ['#f7f6f3', '#ffffff', '#b07000'] },
+  amoled: { tone: 'dark', bar: '#000000', swatch: ['#000000', '#17171c', '#f0b654'] },
   ocean: { tone: 'dark', bar: '#060d19', swatch: ['#060d19', '#15253d', '#48d6ff'] },
   forest: { tone: 'dark', bar: '#080f0b', swatch: ['#080f0b', '#19291f', '#aae846'] },
   sunset: { tone: 'dark', bar: '#150911', swatch: ['#150911', '#34182a', '#ff914d'] },

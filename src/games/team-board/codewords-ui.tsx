@@ -7,6 +7,17 @@ import { cn } from '@/ui/cn';
 import { Badge, Button, Card, Notice, Stepper, TextField, Timer } from '@/ui/kit';
 import { WordGrid } from './board-ui';
 import type { CWAction, CWConfig, CWView } from './codewords';
+import { IconCrown, IconDice } from '@/ui/icons';
+
+/** a small team-coloured square (replaces the red/blue square emoji) */
+function TeamSquare({ team }: { team: 'red' | 'blue' }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('inline-block size-3 shrink-0 rounded-[3px]', team === 'red' ? 'bg-team-a' : 'bg-team-b')}
+    />
+  );
+}
 
 export function CodewordsSetup({ config, onChange, players }: SetupProps<CWConfig>) {
   const t = useT();
@@ -56,7 +67,7 @@ export function CodewordsSetup({ config, onChange, players }: SetupProps<CWConfi
                               : 'bg-border'),
                       )}
                     >
-                      {ti < 0 ? '🎲' : ti === 0 ? '🟥' : '🟦'}
+                      {ti < 0 ? <IconDice size={18} /> : <TeamSquare team={ti === 0 ? 'red' : 'blue'} />}
                     </button>
                   ))}
                 </div>
@@ -74,7 +85,7 @@ export function CodewordsSetup({ config, onChange, players }: SetupProps<CWConfi
                       : 'bg-surface-2',
                   )}
                 >
-                  🧠
+                  <IconCrown size={18} />
                 </button>
               </div>
             );
@@ -123,7 +134,7 @@ export function CodewordsPlay({ view, dispatch, me, now }: PlayProps<CWView, CWA
   const myTurn = view.myTeam === view.turn;
   const captainNow = view.captains[view.turn];
   const canGuess = view.phase === 'guess' && (view.local ? !view.amCaptain : myTurn && !view.amCaptain);
-  const teamLabel = (c: 'red' | 'blue') => (c === 'red' ? `🟥 ${t('cw.red')}` : `🟦 ${t('cw.blue')}`);
+  const teamLabel = (c: 'red' | 'blue') => t(c === 'red' ? 'cw.red' : 'cw.blue');
 
   return (
     <div className="flex flex-col gap-3">
@@ -134,11 +145,14 @@ export function CodewordsPlay({ view, dispatch, me, now }: PlayProps<CWView, CWA
             className={cn('p-3', view.turn === c && view.phase !== 'over' && 'ring-accent ring-2')}
           >
             <div className="flex items-center justify-between">
-              <b>{teamLabel(c)}</b>
+              <b className="inline-flex items-center gap-2">
+                <TeamSquare team={c} />
+                {teamLabel(c)}
+              </b>
               <Badge data-testid={`left-${c}`}>{t('cw.left', { n: num(view.left[c]) })}</Badge>
             </div>
             <p className="text-muted mt-1 text-xs">
-              🧠 {name(view.captains[c])} ·{' '}
+              <IconCrown size={14} className="inline" /> {name(view.captains[c])} ·{' '}
               {view.teams[c]
                 .filter((p) => p !== view.captains[c])
                 .map(name)
@@ -215,7 +229,11 @@ export function CodewordsPlay({ view, dispatch, me, now }: PlayProps<CWView, CWA
       )}
       {view.history.length > 0 && (
         <p className="text-muted text-xs">
-          {view.history.map((h) => `${h.team === 'red' ? '🟥' : '🟦'} ${h.word} ${h.count}`).join(' · ')}
+          {view.history.map((h, i) => (
+            <span key={i} className="me-3 inline-flex items-center gap-1">
+              <TeamSquare team={h.team} /> {h.word} {h.count}
+            </span>
+          ))}
         </p>
       )}
     </div>

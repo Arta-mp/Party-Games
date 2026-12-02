@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { translate } from '@/i18n';
 import { useSettings } from '../settings';
+import { IconAlert } from '@/ui/icons';
 
 /**
  * Last line of defence: a screen that crashes while rendering shows a way back instead of leaving the
@@ -33,10 +34,8 @@ export class ErrorBoundary extends Component<
         className="bg-bg text-text flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center"
         role="alert"
       >
-        <span className="text-5xl" aria-hidden>
-          😵
-        </span>
-        <h1 className="text-xl font-black">{t('app.crashed')}</h1>
+        <IconAlert size={40} className="text-muted" />
+        <h1 className="text-xl font-semibold">{t('app.crashed')}</h1>
         <p className="text-muted max-w-xs text-sm leading-7">{t('app.crashedHint')}</p>
         <div className="flex gap-2">
           <button

@@ -129,6 +129,6 @@ test('pass & play mafia (app as moderator): night kill → dawn → vote out the
   await shot(page, 'mafia-04-defense');
   await page.getByTestId('start-final').click();
   await voteRound();
-  await expect(page.getByTestId('result-title')).toHaveText('شهروندها بردند!');
+  await expect(page.getByTestId('result-title')).toHaveText('شهروندها بردند');
   await shot(page, 'mafia-05-results');
 });

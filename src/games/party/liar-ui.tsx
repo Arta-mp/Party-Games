@@ -6,6 +6,7 @@ import { cn } from '@/ui/cn';
 import { Badge, Button, Card, Notice, Stepper, TextField, Toggle } from '@/ui/kit';
 import type { LiarAction, LiarConfig, LiarView } from './liar';
 import { TotalsTable } from './shared-ui';
+import { IconCheck, IconX } from '@/ui/icons';
 
 export function LiarSetup({ config, onChange }: SetupProps<LiarConfig>) {
   const t = useT();
@@ -133,14 +134,18 @@ export function LiarPlay({ view, dispatch, me, isHost }: PlayProps<LiarView, Lia
           data-testid={o.truth ? 'liar-truth' : undefined}
         >
           <b>
-            {o.truth ? '✅ ' : '🤥 '}
+            {o.truth ? (
+              <IconCheck size={16} className="text-success inline" />
+            ) : (
+              <IconX size={16} className="text-muted inline" />
+            )}{' '}
             {o.text}
           </b>
           <span className="text-muted text-xs">
             {o.truth ? t('liar.truth') : t('liar.by', { names: o.authors.map(name).join('، ') })}
             {o.pickedBy.length > 0 && ` · ${t('liar.pickedBy', { names: o.pickedBy.map(name).join('، ') })}`}
           </span>
-          {view.funnyWinners?.includes(i) && <b className="text-sm">😂 {t('liar.funniest')}</b>}
+          {view.funnyWinners?.includes(i) && <b className="text-sm">{t('liar.funniest')}</b>}
           {view.phase === 'reveal' &&
             view.funnyVote !== false &&
             !o.truth &&
@@ -153,7 +158,7 @@ export function LiarPlay({ view, dispatch, me, isHost }: PlayProps<LiarView, Lia
                 onClick={() => dispatch({ type: 'funny', option: i })}
                 data-testid={`liar-funny-${i}`}
               >
-                😂 {t('liar.voteFunny')}
+                {t('liar.voteFunny')}
               </Button>
             )}
         </Card>

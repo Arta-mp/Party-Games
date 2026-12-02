@@ -20,6 +20,7 @@ import {
 } from '@/ui/kit';
 import { CATEGORIES, SPIN_MS, type TDAction, type TDConfig, type TDView } from './truthdare';
 import { TotalsTable } from './shared-ui';
+import { IconCheck, IconFlame, IconMessage, IconPencil } from '@/ui/icons';
 
 export function TruthDareSetup({ config, onChange }: SetupProps<TDConfig>) {
   const t = useT();
@@ -201,7 +202,9 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
         })}
         {/* the bottle */}
         <m.div
-          className="absolute inset-0 grid place-items-center"
+          // only the bottle's own box turns (a rotating full-size layer would poke out of the screen
+          // at its corners and make the page scroll sideways)
+          className="absolute inset-x-0 top-[28%] mx-auto flex h-[44%] w-[16%] justify-center"
           initial={false}
           animate={{ rotate: rotation }}
           transition={spinning ? { duration: SPIN_MS / 1000, ease: [0.12, 0.8, 0.18, 1] } : { duration: 0 }}
@@ -222,9 +225,7 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
           }}
           data-testid="bottle"
         >
-          <div className="h-[44%]">
-            <Bottle />
-          </div>
+          <Bottle />
         </m.div>
       </div>
       <b className="min-h-8 text-2xl" data-testid="chosen" aria-live="polite">
@@ -255,7 +256,7 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
       {view.phase === 'spin' &&
         (isHost ? (
           <Button size="xl" disabled={spinning} onClick={() => dispatch({ type: 'spin' })} data-testid="spin">
-            🍾 {t('td.spin')}
+            {t('td.spin')}
           </Button>
         ) : (
           <p className="text-muted text-center">{t('td.waitSpin')}</p>
@@ -270,10 +271,10 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
               onClick={() => dispatch({ type: 'choose', kind: 'truth' })}
               data-testid="truth"
             >
-              💬 {t('td.truth')}
+              <IconMessage size={20} /> {t('td.truth')}
             </Button>
             <Button size="xl" onClick={() => dispatch({ type: 'choose', kind: 'dare' })} data-testid="dare">
-              🔥 {t('td.dare')}
+              <IconFlame size={20} /> {t('td.dare')}
             </Button>
           </div>
         ) : (
@@ -283,14 +284,16 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
         <>
           <Card className="border-accent/50 py-6 text-center">
             <Badge className="mb-2">
-              {view.kind === 'dare' ? `🔥 ${t('td.dare')}` : `💬 ${t('td.truth')}`}
+              {view.kind === 'dare' ? <IconFlame size={16} /> : <IconMessage size={16} />}{' '}
+              {view.kind === 'dare' ? t('td.dare') : t('td.truth')}
             </Badge>
             <p className="text-xl leading-9 font-black" data-testid="prompt">
               {view.prompt}
             </p>
             {view.author && (
               <p className="text-muted mt-1 text-xs">
-                ✍️ {t('td.by', { name: view.players.find((p) => p.id === view.author)?.name ?? '' })}
+                <IconPencil size={14} />{' '}
+                {t('td.by', { name: view.players.find((p) => p.id === view.author)?.name ?? '' })}
               </p>
             )}
           </Card>
@@ -329,7 +332,7 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
                 disabled={custom.trim().length < 3}
                 data-testid="td-custom-send"
               >
-                ✍️
+                <IconPencil size={20} />
               </Button>
             </form>
           )}
@@ -341,7 +344,7 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
                 onClick={() => (dispatch({ type: 'done', ok: true }), play('correct'))}
                 data-testid="td-done"
               >
-                ✅ {t('td.did')}
+                <IconCheck size={20} /> {t('td.did')}
               </Button>
               <Button
                 size="lg"

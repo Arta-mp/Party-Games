@@ -1015,7 +1015,7 @@ export function resultMafia(s: MafiaState): GameResult | null {
     },
     lines: [{ k: w.reason }, ...s.log.slice(-4)],
     scores,
-    reveal: seats.map((p) => ({ playerId: p, label: `${roleOf(s, p).emoji} ${roleOf(s, p).nameFa}` })),
+    reveal: seats.map((p) => ({ playerId: p, label: roleOf(s, p).nameFa })),
     highlights: w.team === 'mafia' ? winners.map((p) => ({ key: 'mafia-win', playerId: p })) : [],
   };
 }

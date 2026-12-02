@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { useT } from '@/i18n';
 import { play } from '@/lib/fx';
-import { Badge, Button, Card, Notice, PlayerChip, PlayerPicker, Stepper, Toggle } from '@/ui/kit';
+import { Badge, Button, Card, Notice, PlayerChip, PlayerPicker, Stepper, Toggle, VoteMark } from '@/ui/kit';
 import { PackPicker } from '@/custom/PackPicker';
 import type { MLAction, MLConfig, MLView } from './mostlikely';
 import { TotalsTable, VoteBars } from './shared-ui';
@@ -80,7 +80,7 @@ export function MostLikelyPlay({ view, dispatch, me, isHost }: PlayProps<MLView,
           <>
             <Notice>{t('hw.votesIn', { n: view.voted.length, total: view.players.length })}</Notice>
             {view.players.map((p) => (
-              <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? '✅' : '⏳'} />
+              <PlayerChip key={p.id} name={p.name} trailing={<VoteMark done={view.voted.includes(p.id)} />} />
             ))}
             {isHost && view.voted.length > 0 && (
               <Button variant="secondary" onClick={() => dispatch({ type: 'reveal' })}>

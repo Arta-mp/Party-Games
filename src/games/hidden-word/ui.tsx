@@ -14,12 +14,14 @@ import {
   Notice,
   PlayerChip,
   PlayerPicker,
+  RoleMark,
   Segmented,
   Sheet,
   Stepper,
   TextField,
   Timer,
   Toggle,
+  VoteMark,
 } from '@/ui/kit';
 import { PackPicker } from '@/custom/PackPicker';
 import { InfoRolePicker } from '@/custom/RolePickers';
@@ -229,7 +231,7 @@ export function RoleCard({ view }: { view: HWView }) {
   const isSpy = me.team === 'spies' && me.word == null;
   return (
     <div className="flex w-full flex-col items-center gap-2 text-center" data-testid="role-card">
-      <span className="text-5xl">{me.emoji}</span>
+      <RoleMark name={me.roleName ?? ''} />
       {me.roleName && (
         <span className={cn('text-2xl font-black', isSpy && 'text-danger')} data-testid="role-name">
           {me.roleName}
@@ -328,7 +330,7 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
   const lastOut = view.lastOut && (
     <Notice tone="warn">
       {t('hw.lastOut', { name: name(view.lastOut.id) })}
-      {view.lastOut.roleName && ` — ${view.lastOut.emoji} ${view.lastOut.roleName}`}
+      {view.lastOut.roleName && ` — ${view.lastOut.roleName}`}
     </Notice>
   );
 
@@ -456,7 +458,11 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
             <Notice>{t('hw.votesIn', { n: view.voted.length, total: view.alive.length })}</Notice>
             <div className="flex flex-col gap-2">
               {alivePlayers.map((p) => (
-                <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? '✅' : '⏳'} />
+                <PlayerChip
+                  key={p.id}
+                  name={p.name}
+                  trailing={<VoteMark done={view.voted.includes(p.id)} />}
+                />
               ))}
             </div>
           </>

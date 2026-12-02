@@ -14,11 +14,13 @@ import {
   PhaseBanner,
   PlayerChip,
   PlayerPicker,
+  RoleMark,
   SectionTitle,
   Segmented,
   Stepper,
   Timer,
   Toggle,
+  VoteMark,
 } from '@/ui/kit';
 import { SKIP, type MafiaAction, type MafiaConfig, type MafiaKind, type MafiaView } from './core';
 import {
@@ -29,6 +31,17 @@ import {
   scenarioComposition,
   type Composition,
 } from './roles';
+import {
+  IconChevronDown,
+  IconClose,
+  IconMoon,
+  IconPencil,
+  IconScale,
+  IconSkull,
+  IconSliders,
+  IconSun,
+  IconTarget,
+} from '@/ui/icons';
 
 // ------------------------------------------------------------------ setup
 
@@ -40,7 +53,7 @@ export function BalanceMeter({ comp }: { comp: Composition }) {
   return (
     <div className="flex flex-col gap-1" data-testid="balance">
       <div className="text-muted flex justify-between text-xs">
-        <span>🔫 {t('mafia.balance.mafia')}</span>
+        <span>{t('mafia.balance.mafia')}</span>
         <b className={cn(Math.abs(b) <= 3 ? 'text-success' : 'text-brand')}>
           {t('mafia.balance.value', { n: num(b) })} ·{' '}
           {Math.abs(b) <= 3
@@ -49,7 +62,7 @@ export function BalanceMeter({ comp }: { comp: Composition }) {
               ? t('mafia.balance.town')
               : t('mafia.balance.mafiaSide')}
         </b>
-        <span>{t('mafia.balance.town')} 🙂</span>
+        <span>{t('mafia.balance.town')}</span>
       </div>
       <div className="from-success/60 via-surface-2 to-danger/60 relative h-3 rounded-full bg-gradient-to-l">
         <span
@@ -118,7 +131,7 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
                       })
                     }
                   >
-                    ✏️ {sc.nameFa}
+                    <IconPencil size={16} /> {sc.nameFa}
                   </button>
                   <button
                     type="button"
@@ -126,7 +139,7 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
                     className="text-muted px-2"
                     onClick={() => removeScenario(sc.id)}
                   >
-                    ✕
+                    <IconClose size={18} />
                   </button>
                 </span>
               ))}
@@ -148,7 +161,7 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
             {pool.map((r) => (
               <Stepper
                 key={r.id}
-                label={`${r.emoji} ${r.nameFa}`}
+                label={r.nameFa}
                 value={countOf(r.id)}
                 min={0}
                 max={12}
@@ -186,7 +199,7 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
                 disabled={!scenarioName.trim()}
                 data-testid="save-scenario"
               >
-                💾 {t('mafia.cfg.saveScenario')}
+                {t('mafia.cfg.saveScenario')}
               </Button>
             </form>
           </div>
@@ -195,7 +208,7 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
           <div className="flex flex-wrap gap-1.5">
             {comp.map((c) => (
               <Badge key={c.role.id} className="text-sm">
-                {c.role.emoji} {c.role.nameFa} ×{num(c.n)}
+                {c.role.nameFa} ×{num(c.n)}
               </Badge>
             ))}
           </div>
@@ -279,13 +292,14 @@ export function makeMafiaSetup(kind: MafiaKind): ComponentType<SetupProps<MafiaC
               />
             )}
             <Button variant="ghost" onClick={() => setAdvanced(!advanced)}>
-              ⚙️ {t('mafia.cfg.priorities')} {advanced ? '▴' : '▾'}
+              <IconSliders size={18} /> {t('mafia.cfg.priorities')}{' '}
+              <IconChevronDown size={18} className={cn('transition-transform', advanced && 'rotate-180')} />
             </Button>
             {advanced &&
               night.map((r) => (
                 <Stepper
                   key={r.id}
-                  label={`${r.emoji} ${r.nameFa}`}
+                  label={r.nameFa}
                   value={config.priorities[r.id] ?? r.night[0]!.priority ?? 0}
                   min={0}
                   max={100}
@@ -308,9 +322,9 @@ function RoleCard({ view }: { view: MafiaView }) {
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '';
   return (
     <div className="flex flex-col items-center gap-2 text-center" data-testid="role-card">
-      <span className="text-5xl">{me.role.emoji}</span>
+      <RoleMark name={me.role.nameFa} tone={me.role.team === 'mafia' ? 'danger' : 'accent'} />
       <span
-        className={cn('text-2xl font-black', me.role.team === 'mafia' && 'text-danger')}
+        className={cn('text-2xl font-semibold', me.role.team === 'mafia' && 'text-danger')}
         data-testid="role-name"
       >
         {me.role.nameFa}
@@ -357,7 +371,7 @@ export function MafiaPlay(props: PlayProps<MafiaView, MafiaAction>) {
     <>
       <PhaseBanner
         id={id}
-        icon={night ? '🌙' : '☀️'}
+        icon={night ? <IconMoon size={56} /> : <IconSun size={56} />}
         title={night ? t('mafia.nightN', { n: view.night }) : t('mafia.dayN', { n: Math.max(1, view.night) })}
       />
       <MafiaTable {...props} />
@@ -380,14 +394,12 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
     <div className="flex flex-wrap gap-2">
       {view.night > 0 && (
         <Badge>
-          {view.phase === 'night'
-            ? `🌙 ${t('mafia.nightN', { n: view.night })}`
-            : `☀️ ${t('mafia.dayN', { n: view.night })}`}
+          {view.phase === 'night' ? t('mafia.nightN', { n: view.night }) : t('mafia.dayN', { n: view.night })}
         </Badge>
       )}
       <Badge>{t('mafia.aliveN', { n: view.alive.length })}</Badge>
       {view.me && !amAlive && view.phase !== 'reveal' && (
-        <Badge className="bg-danger/20 text-text">💀 {t('mafia.youDead')}</Badge>
+        <Badge className="text-danger">{t('mafia.youDead')}</Badge>
       )}
       {view.endsAt && (view.phase === 'night' || view.phase === 'vote' || view.phase === 'final') && (
         <span className="ms-auto">
@@ -436,11 +448,10 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
           <ol className="flex flex-col gap-2">
             {view.script.order.map((step, i) => (
               <li key={i} className="bg-surface-2 flex items-center gap-2 rounded-2xl p-3 text-sm">
-                <span className="bg-accent text-accent-ink grid size-7 place-items-center rounded-full font-black">
+                <span className="keycap tabular grid size-7 shrink-0 place-items-center text-xs font-medium">
                   {num(i + 1)}
                 </span>
                 <span className="flex-1">
-                  {step.emoji}{' '}
                   <b>
                     {['citizens', 'mafia', 'neutral'].includes(step.roleName)
                       ? t(`mafia.team.${step.roleName}`)
@@ -460,11 +471,11 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
               muted={!view.alive.includes(r.id)}
               onClick={() => dispatch({ type: 'modToggle', target: r.id })}
               badges={
-                <Badge className={r.team === 'mafia' ? 'bg-danger/20 text-text' : ''}>
-                  {r.emoji} {r.roleName}
-                </Badge>
+                <Badge className={r.team === 'mafia' ? 'bg-danger/20 text-text' : ''}>{r.roleName}</Badge>
               }
-              trailing={view.alive.includes(r.id) ? '❤️' : '💀'}
+              trailing={
+                view.alive.includes(r.id) ? undefined : <IconSkull size={18} className="text-muted" />
+              }
             />
           ))}
           <SectionTitle>{t('mafia.mod.end')}</SectionTitle>
@@ -516,7 +527,10 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
         <div className="flex flex-col gap-3">
           {header}
           {lynchInfo}
-          <Card className="py-8 text-center text-xl">🌙 {t('mafia.nightFalls')}</Card>
+          <Card className="flex flex-col items-center gap-3 py-8 text-center text-xl">
+            <IconMoon size={32} className="text-accent" />
+            {t('mafia.nightFalls')}
+          </Card>
           <Notice>{t('mafia.nightProgress', { n: view.nightDone.length, total: view.alive.length })}</Notice>
         </div>
       );
@@ -525,7 +539,10 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
       return (
         <div className="flex flex-col gap-3">
           {header}
-          <Card className="py-8 text-center text-xl">😴 {t('mafia.sleeping')}</Card>
+          <Card className="flex flex-col items-center gap-3 py-8 text-center text-xl">
+            <IconMoon size={32} className="text-muted" />
+            {t('mafia.sleeping')}
+          </Card>
           <Notice>{t('mafia.nightProgress', { n: view.nightDone.length, total: view.alive.length })}</Notice>
           <Notes view={view} />
         </div>
@@ -552,7 +569,7 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
     const needed = current?.targets ?? 1;
     const leaderNote =
       view.me.role.team === 'mafia' && view.me.leader && view.me.leader !== me ? (
-        <Notice tone="warn">🎩 {t('mafia.leaderDecides', { name: name(view.me.leader) })}</Notice>
+        <Notice tone="warn">{t('mafia.leaderDecides', { name: name(view.me.leader) })}</Notice>
       ) : null;
     return (
       <div className="flex flex-col gap-3">
@@ -647,7 +664,7 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
               onClick={() => dispatch({ type: 'night', ability: -1, target: null })}
               data-testid="night-skip"
             >
-              😴 {t('mafia.sleep')}
+              {t('mafia.sleep')}
             </Button>
           </>
         )}
@@ -658,27 +675,30 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
   // ---------------------------------------------------- dawn / day / vote / revenge
   const dawn = view.dawn && (
     <Card className="flex flex-col gap-2" data-testid="dawn">
-      <b>☀️ {t('mafia.dawnTitle', { n: view.night })}</b>
+      <b className="flex items-center gap-2">
+        <IconSun size={20} className="text-accent" />
+        {t('mafia.dawnTitle', { n: view.night })}
+      </b>
       {view.dawn.killed.length === 0 && <p className="text-success">{t('mafia.nobodyDied')}</p>}
       {view.dawn.killed.map((k) => (
         <p key={k.id} className="text-danger">
-          💀 {name(k.id)} {k.role && `(${k.role})`}
+          {name(k.id)} {k.role && `(${k.role})`}
         </p>
       ))}
       {view.dawn.saved > 0 && <p className="text-muted text-sm">{t('mafia.someoneSaved')}</p>}
       {view.dawn.revealed.map((r) => (
         <p key={r.id} className="text-sm">
-          🔦 {t('mafia.revealed', { name: name(r.id), role: r.role })}
+          {t('mafia.revealed', { name: name(r.id), role: r.role })}
         </p>
       ))}
       {view.dawn.revived.map((id) => (
         <p key={id} className="text-success text-sm">
-          ✨ {t('mafia.revivedPublic', { name: name(id) })}
+          {t('mafia.revivedPublic', { name: name(id) })}
         </p>
       ))}
       {view.dawn.silenced.map((id) => (
         <p key={id} className="text-sm">
-          🤐 {t('mafia.silenced', { name: name(id) })}
+          {t('mafia.silenced', { name: name(id) })}
         </p>
       ))}
     </Card>
@@ -715,7 +735,7 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
           onClick={() => pick && dispatch({ type: 'revenge', target: pick })}
           data-testid="revenge"
         >
-          🏹 {t('common.confirm')}
+          {t('common.confirm')}
         </Button>
       </div>
     );
@@ -725,7 +745,7 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
     return (
       <div className="flex flex-col gap-3">
         {header}
-        {view.me?.silenced && <Notice tone="danger">🤐 {t('mafia.youSilenced')}</Notice>}
+        {view.me?.silenced && <Notice tone="danger">{t('mafia.youSilenced')}</Notice>}
         {view.endsAt && (
           <Timer
             endsAt={view.endsAt}
@@ -743,13 +763,15 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
         <Notes view={view} />
         {view.dayShots.map((sh, i) => (
           <Notice key={i} tone={sh.died ? 'danger' : 'info'}>
-            🔫{' '}
             {t(sh.died ? 'mafia.shotDied' : 'mafia.shotMissed', { by: name(sh.by), name: name(sh.target) })}
           </Notice>
         ))}
         {view.me?.hasGun && (
           <Card className="flex flex-col gap-2" data-testid="gun">
-            <b>🔫 {t('mafia.youHaveGun')}</b>
+            <b className="flex items-center gap-2">
+              <IconTarget size={20} className="text-accent" />
+              {t('mafia.youHaveGun')}
+            </b>
             <PlayerPicker players={alive.filter((p) => p.id !== me)} value={pick} onChange={setPick} />
             <Button
               variant="danger"
@@ -788,7 +810,10 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
     return (
       <div className="flex flex-col gap-3">
         {header}
-        <h2 className="text-xl font-black">⚖️ {t('mafia.defenseTitle')}</h2>
+        <h2 className="flex items-center gap-2 text-xl font-semibold">
+          <IconScale size={22} className="text-accent" />
+          {t('mafia.defenseTitle')}
+        </h2>
         <p className="text-muted text-sm">{t('mafia.defenseHint')}</p>
         {view.endsAt && (
           <Timer
@@ -801,7 +826,7 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
         )}
         <div className="flex flex-col gap-2" data-testid="defendants">
           {view.defendants.map((id) => (
-            <PlayerChip key={id} name={name(id)} badges={<Badge>⚖️</Badge>} />
+            <PlayerChip key={id} name={name(id)} badges={<IconScale size={18} className="text-muted" />} />
           ))}
         </div>
         {tallyCard}
@@ -878,7 +903,7 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
           <>
             <Notice>{t('hw.votesIn', { n: view.voted.length, total: view.alive.length })}</Notice>
             {alive.map((p) => (
-              <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? '✅' : '⏳'} />
+              <PlayerChip key={p.id} name={p.name} trailing={<VoteMark done={view.voted.includes(p.id)} />} />
             ))}
           </>
         )}
@@ -904,7 +929,7 @@ function DeadList({ view }: { view: MafiaView }) {
       <b className="text-muted text-sm">{t('mafia.dead')}</b>
       {dead.map((id) => (
         <span key={id} className="text-sm">
-          💀 {name(id)} {view.deadRoles.find((d) => d.id === id)?.role ?? ''}
+          {name(id)} {view.deadRoles.find((d) => d.id === id)?.role ?? ''}
         </span>
       ))}
     </Card>

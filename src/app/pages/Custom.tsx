@@ -25,6 +25,7 @@ import {
   Empty,
   IconButton,
   Notice,
+  RoleMark,
   Screen,
   SectionTitle,
   Segmented,
@@ -73,27 +74,6 @@ function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { l
 
 // ------------------------------------------------------------------ ability role editor (§7.4 step-by-step)
 
-const EMOJIS = [
-  '🎭',
-  '🔫',
-  '🩺',
-  '🔎',
-  '🎯',
-  '🛡️',
-  '🤐',
-  '🤡',
-  '🐺',
-  '🔮',
-  '🧪',
-  '🏹',
-  '👑',
-  '🧛',
-  '🕵️',
-  '💣',
-  '🦹',
-  '👼',
-];
-
 const emptyAbility = (): AbilityRoleInput => ({
   id: slugId('role'),
   nameFa: '',
@@ -112,12 +92,12 @@ export function AbilityRoleCard({ role }: { role: AbilityRole }) {
       className="border-accent/40 flex flex-col items-center gap-2 text-center"
       data-testid="role-preview"
     >
-      <span className="text-5xl">{role.emoji}</span>
-      <b className="text-2xl">{role.nameFa || '—'}</b>
+      <RoleMark name={role.nameFa} tone={role.team === 'mafia' ? 'danger' : 'accent'} />
+      <b className="text-2xl font-semibold">{role.nameFa || '—'}</b>
       <Badge>{t(`mafia.team.${role.team}`)}</Badge>
       {role.night.map((ab, i) => (
         <span key={i} className="text-sm">
-          🌙 {t(`mafia.action.${ab.action}`)} · {t(`custom.target.${ab.target}`)}
+          {t(`mafia.action.${ab.action}`)} · {t(`custom.target.${ab.target}`)}
           {ab.uses != null && ` · ${t('mafia.usesLeft', { n: ab.uses })}`}
           {ab.fromNight > 1 && ` · ${t('custom.fromNight', { n: ab.fromNight })}`}
           {ab.shared && ` · ${t('custom.shared')}`}
@@ -166,7 +146,7 @@ function AbilityRoleEditor({ initial, onDone }: { initial: AbilityRoleInput | nu
           />
         ))}
       </div>
-      <h3 className="font-black">{t(steps[step]!)}</h3>
+      <h3 className="font-semibold">{t(steps[step]!)}</h3>
       {step === 0 && (
         <>
           <TextField
@@ -176,21 +156,6 @@ function AbilityRoleEditor({ initial, onDone }: { initial: AbilityRoleInput | nu
             maxLength={32}
             data-testid="role-name-input"
           />
-          <div className="flex flex-wrap gap-2">
-            {EMOJIS.map((e) => (
-              <button
-                key={e}
-                type="button"
-                onClick={() => setDraft({ ...draft, emoji: e })}
-                className={cn(
-                  'size-12 rounded-xl text-2xl',
-                  draft.emoji === e ? 'bg-accent/30 ring-accent ring-2' : 'bg-surface-2',
-                )}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
         </>
       )}
       {step === 1 && (
@@ -439,21 +404,6 @@ function InfoRoleEditor({ initial, onDone }: { initial: InfoRole | null; onDone:
         onChange={(e) => setDraft({ ...draft, nameFa: e.target.value })}
         maxLength={32}
       />
-      <div className="flex flex-wrap gap-2">
-        {EMOJIS.slice(0, 10).map((e) => (
-          <button
-            key={e}
-            type="button"
-            onClick={() => setDraft({ ...draft, emoji: e })}
-            className={cn(
-              'size-11 rounded-xl text-xl',
-              draft.emoji === e ? 'bg-accent/30 ring-accent ring-2' : 'bg-surface-2',
-            )}
-          >
-            {e}
-          </button>
-        ))}
-      </div>
       <Segmented
         label={t('custom.info.team')}
         value={draft.team}
@@ -712,7 +662,7 @@ export function CustomPage() {
             <ItemRow
               key={r.id}
               testId={`saved-role-${r.id}`}
-              title={`${r.emoji} ${r.nameFa}`}
+              title={r.nameFa}
               sub={`${t(`mafia.team.${r.team}`)} · ${r.night.map((n) => t(`mafia.action.${n.action}`)).join('، ') || '—'}`}
               onEdit={() => setEditing({ kind: 'ability', item: r })}
               onShare={() => share({ v: 1, kind: 'ability-role', data: r }, r.nameFa)}
@@ -732,7 +682,7 @@ export function CustomPage() {
           {store.infoRoles.map((r) => (
             <ItemRow
               key={r.id}
-              title={`${r.emoji} ${r.nameFa}`}
+              title={r.nameFa}
               sub={t(`custom.sees.${r.sees}`)}
               onEdit={() => setEditing({ kind: 'info', item: r })}
               onShare={() => share({ v: 1, kind: 'info-role', data: r }, r.nameFa)}
@@ -858,13 +808,13 @@ function ImportPreview({ payload, onDone }: { payload: SharePayload; onDone: () 
   const items =
     payload.kind === 'bundle'
       ? [
-          ...payload.data.abilityRoles.map((r) => `${r.emoji} ${r.nameFa}`),
-          ...payload.data.infoRoles.map((r) => `${r.emoji} ${r.nameFa}`),
-          ...payload.data.packs.map((p) => `📦 ${p.nameFa}`),
+          ...payload.data.abilityRoles.map((r) => r.nameFa),
+          ...payload.data.infoRoles.map((r) => r.nameFa),
+          ...payload.data.packs.map((p) => p.nameFa),
         ]
       : payload.kind === 'pack'
-        ? [`📦 ${payload.data.nameFa}`]
-        : [`${payload.data.emoji} ${payload.data.nameFa}`];
+        ? [payload.data.nameFa]
+        : [payload.data.nameFa];
   const apply = () => {
     if (payload.kind === 'pack') store.savePack(payload.data);
     if (payload.kind === 'info-role') store.saveInfoRole(payload.data);

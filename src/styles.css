@@ -2,11 +2,12 @@
 @import '@fontsource-variable/vazirmatn';
 
 /* ------------------------------------------------------------------
-   Design system tokens (ui-ux-pro-max: "modern dark mobile" base with
-   vibrant, block-based family accents).
-   Dark is the default (parties happen at night); light is opt-in via
-   [data-theme] (see the theme list in app/settings.ts). Each game family has one fixed accent that also
-   tints the ambient background glow; everything else stays neutral.
+   Design system tokens (unslop pass). Direction: a living room at game night, warm lamplight over a
+   table. The chrome is a quiet warm graphite ramp with three text roles; colour lives in the games
+   themselves (role cards, the bottle, the board). Each game family has one accent, used sparingly for
+   the primary action, the selection and the one figure that matters. No glows, no gradients.
+   Dark is the default (parties happen at night); other themes are opt-in via [data-theme]
+   (see the theme list in app/settings.ts).
 ------------------------------------------------------------------- */
 /*
    Colours are stored as "R G B" triplets (--x-rgb) and turned into colours below. Translucent tints are
@@ -16,53 +17,53 @@
 */
 :root {
   /* شب (default) */
-  --bg-rgb: 11 10 17;
-  --bg-2-rgb: 17 15 25;
-  --surface-rgb: 23 21 31;
-  --surface-2-rgb: 33 30 43;
-  --surface-3-rgb: 43 39 55;
-  --border-rgb: 47 42 61;
-  --text-rgb: 245 243 250;
-  --muted-rgb: 168 161 184;
-  --brand-rgb: 255 207 92;
-  --brand-ink-rgb: 36 26 0;
-  --danger-rgb: 255 107 107;
-  --success-rgb: 74 222 128;
+  --bg-rgb: 20 19 17;
+  --bg-2-rgb: 24 23 21;
+  --surface-rgb: 28 27 24;
+  --surface-2-rgb: 37 35 32;
+  --surface-3-rgb: 48 46 42;
+  --border-rgb: 60 57 52;
+  --text-rgb: 239 233 222;
+  --muted-rgb: 168 161 150;
+  --brand-rgb: 240 182 84;
+  --brand-ink-rgb: 36 24 0;
+  --danger-rgb: 229 92 92;
+  --success-rgb: 76 195 138;
   --accent-rgb: var(--brand-rgb);
   --accent-ink-rgb: var(--brand-ink-rgb);
-  --hairline: rgb(255 255 255 / 0.07);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.7);
-  --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / 0.8);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --scrim: rgb(5 4 10 / 0.66);
+  --hairline: rgb(239 233 222 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow: 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 20px 48px -20px rgb(0 0 0 / 0.7);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --scrim: rgb(8 7 6 / 0.66);
   color-scheme: dark;
 }
 
 /* every dark theme shares the dark family accents; light ones the light accents */
 :root[data-tone='light'] {
-  --hairline: rgb(40 20 80 / 0.08);
-  --shadow-sm: 0 1px 2px rgb(40 20 80 / 0.08);
-  --shadow: 0 12px 30px -16px rgb(40 20 80 / 0.28);
-  --shadow-lg: 0 24px 50px -22px rgb(40 20 80 / 0.35);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
-  --scrim: rgb(20 12 40 / 0.45);
+  --hairline: rgb(31 27 22 / 0.09);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.06);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.1);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.6);
+  --scrim: rgb(20 16 12 / 0.4);
   color-scheme: light;
 }
 
 /* روز */
 :root[data-theme='light'] {
-  --bg-rgb: 246 244 250;
-  --bg-2-rgb: 239 236 246;
-  --surface-rgb: 255 255 255;
-  --surface-2-rgb: 241 238 247;
-  --surface-3-rgb: 230 225 239;
-  --border-rgb: 221 214 234;
-  --text-rgb: 25 21 42;
-  --muted-rgb: 98 90 119;
+  --bg-rgb: 247 246 243;
+  --bg-2-rgb: 240 238 234;
+  --surface-rgb: 255 255 254;
+  --surface-2-rgb: 242 240 236;
+  --surface-3-rgb: 230 227 221;
+  --border-rgb: 218 213 205;
+  --text-rgb: 31 27 22;
+  --muted-rgb: 94 86 76;
   /* deep amber: ≥3:1 as an icon colour on white, dark ink on top for 7:1 text */
-  --brand-rgb: 192 132 0;
-  --brand-ink-rgb: 26 18 0;
+  --brand-rgb: 176 112 0;
+  --brand-ink-rgb: 255 255 255;
   --danger-rgb: 214 60 67;
   --success-rgb: 21 128 61;
 }
@@ -147,32 +148,32 @@
 }
 
 [data-family='hidden-word'] {
-  --accent-rgb: 169 139 255;
-  --accent-ink-rgb: 22 11 51;
+  --accent-rgb: 130 168 240;
+  --accent-ink-rgb: 8 20 44;
 }
 [data-family='social-deduction'] {
-  --accent-rgb: 255 107 107;
-  --accent-ink-rgb: 51 8 8;
+  --accent-rgb: 236 104 98;
+  --accent-ink-rgb: 46 6 6;
 }
 [data-family='word-guess'] {
-  --accent-rgb: 255 159 67;
-  --accent-ink-rgb: 46 23 0;
+  --accent-rgb: 238 150 72;
+  --accent-ink-rgb: 44 20 0;
 }
 [data-family='team-board'] {
-  --accent-rgb: 46 211 183;
-  --accent-ink-rgb: 0 43 36;
+  --accent-rgb: 72 196 170;
+  --accent-ink-rgb: 0 40 33;
 }
 [data-family='card'] {
-  --accent-rgb: 230 181 74;
-  --accent-ink-rgb: 42 28 0;
+  --accent-rgb: 226 182 92;
+  --accent-ink-rgb: 40 26 0;
 }
 [data-family='party'] {
-  --accent-rgb: 255 111 181;
-  --accent-ink-rgb: 51 0 26;
+  --accent-rgb: 236 120 164;
+  --accent-ink-rgb: 48 4 24;
 }
 
 :root[data-tone='light'] [data-family='hidden-word'] {
-  --accent-rgb: 109 76 240;
+  --accent-rgb: 44 94 190;
   --accent-ink-rgb: 255 255 255;
 }
 :root[data-tone='light'] [data-family='social-deduction'] {
@@ -216,7 +217,8 @@
   --success: rgb(var(--success-rgb));
   --accent: rgb(var(--accent-rgb));
   --accent-ink: rgb(var(--accent-ink-rgb));
-  --glow: 0 10px 30px -10px rgb(var(--accent-rgb) / 0.55);
+  /* kept as a name for older call sites: a plain neutral shadow, never a coloured glow */
+  --glow: var(--shadow-sm);
 }
 
 @theme inline {
@@ -242,11 +244,17 @@
   --shadow-soft: var(--shadow-sm);
   --shadow-lift: var(--shadow-lg);
   --shadow-glow: var(--glow);
-  --radius-card: 1.25rem;
+  --radius-card: 1rem;
+  /* weights: hierarchy comes from size and colour, so the heavy steps collapse to 600 */
+  --font-weight-black: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-bold: 600;
+  --font-weight-semibold: 500;
   /* motion tokens (mirrored in src/ui/motion.ts) */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* one curve for everything: the old springy overshoot resolves to the same ease-out */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,
@@ -265,12 +273,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ambient glow behind every screen, tinted by the family accent (static: no motion cost) */
+/* every screen sits on the plain page colour (no coloured washes) */
 .app-backdrop {
-  background:
-    radial-gradient(120% 60% at 50% -10%, rgb(var(--accent-rgb) / 16%), transparent 62%),
-    radial-gradient(90% 50% at 100% 110%, rgb(var(--accent-rgb) / 7%), transparent 70%), var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
 }
 
 * {
@@ -292,7 +297,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -319,6 +324,19 @@ button:disabled {
   box-shadow: var(--highlight), var(--shadow-sm);
 }
 
+/*
+   The signature detail: counts, player ranges and room codes sit on small card-like keycaps, the
+   way scores are chalked on cards at a game table. Used for those and nothing else.
+*/
+.keycap {
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.16),
+    var(--highlight);
+}
+
 /* press feedback for anything tappable that isn't a <Button> */
 .pressable {
   transition:
@@ -333,7 +351,7 @@ button:disabled {
 
 @keyframes pg-pop {
   from {
-    transform: scale(0.94) translateY(6px);
+    transform: translateY(6px);
     opacity: 0;
   }
   to {
@@ -347,7 +365,7 @@ button:disabled {
 
 @keyframes pg-rise {
   from {
-    transform: translateY(10px);
+    transform: translateY(8px);
     opacity: 0;
   }
   to {
@@ -422,7 +440,7 @@ button:disabled {
     transform: scale(1);
   }
   35% {
-    transform: scale(1.18);
+    transform: scale(1.06);
   }
   100% {
     transform: scale(1);
@@ -435,7 +453,7 @@ button:disabled {
 /* last seconds of a timer */
 @keyframes pg-tick {
   from {
-    transform: scale(1.14);
+    transform: scale(1.06);
   }
   to {
     transform: scale(1);
@@ -447,16 +465,13 @@ button:disabled {
 
 /* a big, celebratory entrance (letters, reveals) */
 @keyframes pg-pop-in {
-  0% {
-    transform: scale(0.6);
+  from {
+    transform: scale(0.92);
     opacity: 0;
   }
-  60% {
-    transform: scale(1.08);
+  to {
+    transform: none;
     opacity: 1;
-  }
-  100% {
-    transform: scale(1);
   }
 }
 .animate-pop-in {

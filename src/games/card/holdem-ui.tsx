@@ -6,6 +6,7 @@ import { cn } from '@/ui/cn';
 import { AnimatedNumber, Avatar, Badge, Button, Card, Notice, Segmented, Stepper, Timer } from '@/ui/kit';
 import type { HoldemAction, HoldemConfig, HoldemView } from './holdem';
 import { CardBack, PlayingCard } from './PlayingCard';
+import { IconDoor, IconTrophy } from '@/ui/icons';
 
 // ------------------------------------------------------------------ setup
 
@@ -20,7 +21,7 @@ export function HoldemSetup({ config, onChange }: SetupProps<HoldemConfig>) {
         value={config.cards}
         onChange={(cards) => set({ cards })}
         options={[
-          { value: 'virtual', label: `📱 ${t('poker.cfg.virtual')}` },
+          { value: 'virtual', label: t('poker.cfg.virtual') },
           { value: 'physical', label: `🃏 ${t('poker.cfg.physical')}` },
         ]}
       />
@@ -245,7 +246,9 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
                   <Badge className="bg-danger/25 text-text px-1.5 text-[10px]">{t('poker.allInTag')}</Badge>
                 )}
                 {s.left ? (
-                  <span className="text-muted">🚪 {t('poker.leftTag')}</span>
+                  <span className="text-muted inline-flex items-center gap-1">
+                    <IconDoor size={14} /> {t('poker.leftTag')}
+                  </span>
                 ) : (
                   s.folded && <span className="text-muted">{t('poker.foldedTag')}</span>
                 )}
@@ -457,7 +460,7 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
               >
                 <Avatar name={name(id)} size={28} />
                 {name(id)}
-                {picks.includes(id) && <span className="ms-auto">🏆</span>}
+                {picks.includes(id) && <IconTrophy size={18} className="text-accent ms-auto" />}
               </button>
             ))}
           </div>
@@ -486,7 +489,7 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
         .filter((r) => r.amount > 0)
         .map((r, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2">
-            <span className="text-lg">🏆</span>
+            <IconTrophy size={20} className="text-accent" />
             <b>{r.winners.map(name).join('، ')}</b>
             <Chips n={r.amount} className="text-accent" />
             {r.category && <Badge>{t(`poker.cat.${r.category}`)}</Badge>}

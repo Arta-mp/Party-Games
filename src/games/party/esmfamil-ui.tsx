@@ -6,6 +6,7 @@ import { cn } from '@/ui/cn';
 import { Badge, BigWord, Button, Card, Chip, Notice, Stepper, TextField, Timer, Toggle } from '@/ui/kit';
 import { defaultColumns, type EsmAction, type EsmConfig, type EsmView } from './esmfamil';
 import { TotalsTable } from './shared-ui';
+import { IconHand, IconThumbDown } from '@/ui/icons';
 
 export function EsmFamilSetup({ config, onChange }: SetupProps<EsmConfig>) {
   const t = useT();
@@ -189,7 +190,7 @@ function Writer({
         }}
         data-testid="stop"
       >
-        ✋ {view.local ? t('esm.done') : t('esm.stop')}
+        <IconHand size={20} /> {view.local ? t('esm.done') : t('esm.stop')}
       </Button>
     </div>
   );
@@ -284,7 +285,10 @@ export function EsmFamilPlay({ view, dispatch, me, isHost, now }: PlayProps<EsmV
                   <span className="text-muted w-16 truncate text-xs no-underline">{name(row.player)}</span>
                   <span className="flex-1 truncate font-bold">{ans || '—'}</span>
                   {row.rejectVotes[ci]! > 0 && !view.local && (
-                    <span className="text-danger text-xs">👎{num(row.rejectVotes[ci]!)}</span>
+                    <span className="text-danger inline-flex items-center gap-1 text-xs">
+                      <IconThumbDown size={14} />
+                      {num(row.rejectVotes[ci]!)}
+                    </span>
                   )}
                   {score != null && <b className="text-accent no-underline">{num(score)}</b>}
                 </button>

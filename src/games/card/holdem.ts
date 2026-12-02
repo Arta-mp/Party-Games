@@ -634,7 +634,7 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
       title: { k: 'poker.result', p: { name: winners.map((w) => name(s, w)).join('، ') } },
       lines: [{ k: 'poker.resultLine', p: { n: top } }],
       scores: Object.fromEntries(ranking.slice(0, 3).map((p, i) => [p.id, 3 - i])),
-      reveal: ranking.map((p) => ({ playerId: p.id, label: `🪙 ${s.stacks[p.id]}` })),
+      reveal: ranking.map((p) => ({ playerId: p.id, label: `${s.stacks[p.id]}` })),
       highlights: winners.map((w) => ({ key: 'mvp', playerId: w })),
     };
   },

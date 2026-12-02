@@ -22,6 +22,7 @@ import {
 } from '@/ui/kit';
 import type { WGAction, WGView } from './core';
 import { useTilt } from './tilt';
+import { IconCheck, IconDice, IconForward, IconPhone, IconVolume } from '@/ui/icons';
 
 const TEAM_COLORS = ['bg-team-a', 'bg-team-b', 'bg-success', 'bg-brand'];
 
@@ -135,7 +136,7 @@ export function makeWGSetup(id: string): ComponentType<SetupProps<any>> {
                             : 'text-muted',
                         )}
                       >
-                        {ti < 0 ? '🎲' : num(ti + 1)}
+                        {ti < 0 ? <IconDice size={18} /> : num(ti + 1)}
                       </button>
                     ))}
                   </div>
@@ -271,7 +272,7 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
         )}
         {view.mode === 'word.forehead' && tilt.needsButton && (
           <Button variant="secondary" onClick={() => void tilt.request()}>
-            📱 {t('wg.enableTilt')}
+            <IconPhone size={20} /> {t('wg.enableTilt')}
           </Button>
         )}
       </div>
@@ -330,7 +331,7 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
           </AnimatePresence>
         ) : (
           <Card className="py-10 text-center text-2xl font-black">
-            🤔 {t('wg.guessNow', { name: performerName })}
+            {t('wg.guessNow', { name: performerName })}
           </Card>
         )}
         {canControl && (
@@ -346,7 +347,7 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
               {view.skipsLeft != null && <span className="text-muted text-sm">({num(view.skipsLeft)})</span>}
             </Button>
             <Button size="xl" variant="success" onClick={correct} data-testid="wg-correct">
-              ✅ {t('wg.correct')}
+              <IconCheck size={20} /> {t('wg.correct')}
             </Button>
           </div>
         )}
@@ -357,7 +358,7 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
             onClick={() => (dispatch({ type: 'buzz' }), play('buzz'))}
             data-testid="wg-buzz"
           >
-            📢 {t('wg.buzz')}
+            <IconVolume size={20} /> {t('wg.buzz')}
           </Button>
         )}
         {view.mode === 'word.forehead' && canControl && (
@@ -383,7 +384,15 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
             )}
           >
             {l.word}
-            <span>{l.result === 'correct' ? '✅' : l.result === 'buzz' ? '📢' : '⏭'}</span>
+            <span className="text-muted">
+              {l.result === 'correct' ? (
+                <IconCheck size={16} className="text-success" />
+              ) : l.result === 'buzz' ? (
+                <IconVolume size={16} />
+              ) : (
+                <IconForward size={16} />
+              )}
+            </span>
           </span>
         ))}
         <b className="mt-1">

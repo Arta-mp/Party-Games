@@ -99,7 +99,7 @@ test("4 tabs: lobby, ready, spy round; no client receives another player's secre
   const spyPage = pages[NAMES.indexOf(spy.name)]!;
   await spyPage.getByRole('button', { name: location, exact: true }).click();
   await spyPage.getByTestId('submit-guess').click();
-  for (const p of pages) await expect(p.getByTestId('result-title')).toHaveText('جاسوس‌ها بردند!');
+  for (const p of pages) await expect(p.getByTestId('result-title')).toHaveText('جاسوس‌ها بردند');
   await shot(guests[0], 'online-05-results');
   await expect(host.getByTestId('scoreboard')).toContainText(spy.name);
 
