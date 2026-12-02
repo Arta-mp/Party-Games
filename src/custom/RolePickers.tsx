@@ -26,7 +26,7 @@ export function InfoRolePicker({
       {roles.map((r) => (
         <Stepper
           key={r.id}
-          label={`${r.emoji} ${r.nameFa}`}
+          label={r.nameFa}
           value={countOf(r.id)}
           min={0}
           max={Math.max(1, r.count.max)}

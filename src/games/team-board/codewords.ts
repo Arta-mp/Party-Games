@@ -256,7 +256,7 @@ export const codewords: GameModule<CWConfig, CWState, CWAction, CWView> = {
       scores: Object.fromEntries(winners.map((w) => [w, 2])),
       reveal: s.players.map((p) => ({
         playerId: p.id,
-        label: `${teamOf(s, p.id) === 'red' ? '🟥' : '🟦'}${p.id === s.captains.red || p.id === s.captains.blue ? ' 🧠' : ''}`,
+        label: `${teamOf(s, p.id) === 'red' ? 'قرمز' : 'آبی'}${p.id === s.captains.red || p.id === s.captains.blue ? ' · سرگروه' : ''}`,
       })),
       highlights: [{ key: 'mvp', playerId: s.captains[s.winner] }],
     };

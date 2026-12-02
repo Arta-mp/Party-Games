@@ -11,9 +11,11 @@ import {
   Notice,
   PlayerChip,
   PlayerPicker,
+  RoleMark,
   Stepper,
   Timer,
   Toggle,
+  VoteMark,
 } from '@/ui/kit';
 import { PackPicker } from '@/custom/PackPicker';
 import { wordCategories } from '@/content/builtin';
@@ -79,7 +81,10 @@ export function InsiderPlay({ view, dispatch, me, isHost, now }: PlayProps<Insid
         <HoldReveal>
           <div className="flex flex-col items-center gap-2 text-center" data-testid="role-card">
             <span className="text-5xl">
-              {view.me.role === 'guide' ? '🧭' : view.me.role === 'insider' ? '🤫' : '🙂'}
+              <RoleMark
+                name={t(`insider.role.${view.me.role}`)}
+                tone={view.me.role === 'insider' ? 'danger' : 'accent'}
+              />
             </span>
             <span className="text-2xl font-black" data-testid="role-name">
               {t(`insider.role.${view.me.role}`)}
@@ -168,7 +173,7 @@ export function InsiderPlay({ view, dispatch, me, isHost, now }: PlayProps<Insid
         <div className="flex flex-col gap-2">
           <Notice>{t('hw.votesIn', { n: view.voted.length, total: view.players.length })}</Notice>
           {view.players.map((p) => (
-            <PlayerChip key={p.id} name={p.name} trailing={view.voted.includes(p.id) ? '✅' : '⏳'} />
+            <PlayerChip key={p.id} name={p.name} trailing={<VoteMark done={view.voted.includes(p.id)} />} />
           ))}
         </div>
       );

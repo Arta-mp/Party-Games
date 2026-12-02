@@ -3,7 +3,7 @@ import { cn } from './cn';
 
 /**
  * One consistent icon family for the app chrome (24px grid, 2px rounded strokes, outline style).
- * Game identity emoji stay as content; structural icons (navigation, actions, status) use these.
+ * The app uses no emoji: every symbol (games, roles, status, actions) is one of these line icons.
  * Icons are decorative by default (aria-hidden) — the control around them carries the label.
  */
 type IconProps = SVGProps<SVGSVGElement> & { size?: number; label?: string };
@@ -17,7 +17,7 @@ function make(name: string, body: ReactNode, opts: { flip?: boolean } = {}) {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={2}
+        strokeWidth={1.75}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden={label ? undefined : true}
@@ -370,5 +370,96 @@ export const IconGithub = make(
   <>
     <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.1-1.3-.3-2.5-1-3.5.3-1.2.3-2.4 0-3.5 0 0-1 0-3 1.5-2.6-.5-5.4-.5-8 0C6 2 5 2 5 2c-.3 1.2-.3 2.4 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.4.5-.7 1-.8 1.7s-.3 1.1-.2 1.8v4" />
     <path d="M9 18c-4.5 2-5-2-7-2" />
+  </>,
+);
+export const IconMessage = make('Message', <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />);
+export const IconGrid = make(
+  'Grid',
+  <>
+    <rect width="7" height="7" x="3" y="3" rx="1.5" />
+    <rect width="7" height="7" x="14" y="3" rx="1.5" />
+    <rect width="7" height="7" x="3" y="14" rx="1.5" />
+    <rect width="7" height="7" x="14" y="14" rx="1.5" />
+  </>,
+);
+export const IconCards = make(
+  'Cards',
+  <>
+    <rect width="12" height="17" x="9" y="5" rx="2" transform="rotate(8 15 13.5)" />
+    <path d="M7.5 19.2 5.3 19A2 2 0 0 1 3.5 16.8L4.7 4.8A2 2 0 0 1 6.9 3l6 .6a2 2 0 0 1 1.7 1.4" />
+  </>,
+);
+export const IconDice = make(
+  'Dice',
+  <>
+    <rect width="18" height="18" x="3" y="3" rx="3" />
+    <path d="M8 8h.01" />
+    <path d="M16 8h.01" />
+    <path d="M12 12h.01" />
+    <path d="M8 16h.01" />
+    <path d="M16 16h.01" />
+  </>,
+);
+export const IconFlame = make(
+  'Flame',
+  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.2.3 1.7 1.3 2.7 2.5 2.7" />,
+);
+export const IconSkull = make(
+  'Skull',
+  <>
+    <path d="M8 22v-3.3A7.9 7.9 0 0 1 4 12a8 8 0 0 1 16 0 7.9 7.9 0 0 1-4 6.7V22z" />
+    <path d="M10 22v-2" />
+    <path d="M14 22v-2" />
+    <circle cx="9" cy="12" r="1.5" />
+    <circle cx="15" cy="12" r="1.5" />
+  </>,
+);
+export const IconClock = make(
+  'Clock',
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  </>,
+);
+export const IconX = make(
+  'X',
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m15 9-6 6" />
+    <path d="m9 9 6 6" />
+  </>,
+);
+export const IconThumbDown = make(
+  'ThumbDown',
+  <>
+    <path d="M17 14V2" />
+    <path d="M9 18.1 10 14H4.2a2 2 0 0 1-1.9-2.6l2.3-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.7 1L12 22a3.1 3.1 0 0 1-3-3.9" />
+  </>,
+);
+export const IconScale = make(
+  'Scale',
+  <>
+    <path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1" />
+    <path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1" />
+    <path d="M7 21h10" />
+    <path d="M12 3v18" />
+    <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
+  </>,
+);
+export const IconHand = make(
+  'Hand',
+  <>
+    <path d="M18 11V6a2 2 0 0 0-4 0v5" />
+    <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+    <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" />
+  </>,
+);
+export const IconTarget = make(
+  'Target',
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
   </>,
 );

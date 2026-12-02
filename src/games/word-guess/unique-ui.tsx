@@ -7,6 +7,7 @@ import { play } from '@/lib/fx';
 import { cn } from '@/ui/cn';
 import { Badge, BigWord, Button, Card, ChipSelect, Notice, Stepper, TextField, Toggle } from '@/ui/kit';
 import type { UniqueAction, UniqueConfig, UniqueView } from './unique';
+import { IconCheck, IconX } from '@/ui/icons';
 
 export function UniqueSetup({ config, onChange }: SetupProps<UniqueConfig>) {
   const t = useT();
@@ -168,7 +169,11 @@ export function UniquePlay({ view, dispatch, me, isHost }: PlayProps<UniqueView,
         <BigWord>{view.word}</BigWord>
         <p>
           {t('unique.guessed', { name: name(view.guesser), g: view.guess ?? '—' })}{' '}
-          {view.correct ? '✅' : '❌'}
+          {view.correct ? (
+            <IconCheck size={40} className="text-success" />
+          ) : (
+            <IconX size={40} className="text-danger" />
+          )}
         </p>
       </Card>
       {clueList}

@@ -3,7 +3,7 @@ import type { GameResult, Player, PlayerId } from '@/core/engine/types';
 import { sessionAwards, type LobbyState } from '@/core/lobby/lobby';
 import { useNum, useT, useTm } from '@/i18n';
 import { play } from '@/lib/fx';
-import { IconSparkles, IconTrophy } from '@/ui/icons';
+import { IconSparkles, IconTrophy, IconUsers } from '@/ui/icons';
 import { AnimatedNumber, Avatar, Badge, Bar, Card, Confetti, SectionTitle } from '@/ui/kit';
 import { cn } from '@/ui/cn';
 
@@ -106,10 +106,10 @@ export function ResultsView({
         <span
           className={cn(
             'relative grid size-20 place-items-center rounded-3xl',
-            won ? 'bg-brand text-brand-ink shadow-glow' : 'bg-surface-2 text-accent',
+            won ? 'bg-accent/12 text-accent' : 'bg-surface-2 text-muted',
           )}
         >
-          {won ? <IconTrophy size={40} /> : <span className="text-4xl">🎭</span>}
+          {won ? <IconTrophy size={36} /> : <IconUsers size={36} />}
         </span>
         <h2 className="relative text-2xl leading-snug font-black" data-testid="result-title">
           {tm(result.title)}

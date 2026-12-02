@@ -11,12 +11,7 @@ export function HowTo({ gameId, open, onClose }: { gameId: string; open: boolean
     <Sheet
       open={open}
       onClose={onClose}
-      title={
-        <span className="flex items-center gap-2">
-          <span aria-hidden>{meta?.emoji}</span>
-          {t(`game.${gameId}.name`)}
-        </span>
-      }
+      title={<span className="flex items-center gap-2">{t(`game.${gameId}.name`)}</span>}
     >
       <div data-family={meta?.family} className="flex flex-col gap-3">
         <div className="flex items-center gap-2">

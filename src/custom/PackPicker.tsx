@@ -67,7 +67,7 @@ export function PackPicker({
               className={chip(on)}
               onClick={() => toggleCustom(p.id)}
             >
-              ✏️ {p.nameFa} · {num(p.items.length)}
+              {p.nameFa} · {num(p.items.length)}
             </button>
           );
         })}

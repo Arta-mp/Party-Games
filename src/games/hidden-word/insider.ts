@@ -206,8 +206,8 @@ export const insider: GameModule<InsiderConfig, InsiderState, InsiderAction, Ins
       secret: s.word,
       scores,
       reveal: [
-        { playerId: s.guide, label: '🧭 راهنما' },
-        { playerId: s.insider, label: '🤫 خودی' },
+        { playerId: s.guide, label: 'راهنما' },
+        { playerId: s.insider, label: 'خودی' },
       ],
       highlights: s.outcome === 'escaped' ? [{ key: 'spy-win', playerId: s.insider }] : [],
     };

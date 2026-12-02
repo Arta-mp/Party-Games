@@ -17,7 +17,18 @@ import {
 import { avatarColor, initials } from '@/core/identity/identity';
 import { useNum, useT } from '@/i18n';
 import { cn } from './cn';
-import { IconAlert, IconBack, IconBan, IconCheck, IconClose, IconInfo, IconMinus, IconPlus } from './icons';
+import {
+  IconAlert,
+  IconBack,
+  IconBan,
+  IconCheck,
+  IconClock,
+  IconClose,
+  IconEye,
+  IconInfo,
+  IconMinus,
+  IconPlus,
+} from './icons';
 import { EASE_OUT, prefersReducedMotion } from './motion';
 
 /** shared motion curve (see ./motion.ts; exits run at ~70% of the entry time) */
@@ -25,25 +36,22 @@ const EASE = EASE_OUT;
 
 // ------------------------------------------------------------------ Button
 export const buttonVariants = cva(
-  'relative inline-flex select-none items-center justify-center gap-2 rounded-2xl font-bold transition-[transform,background-color,box-shadow,opacity,filter] duration-150 ease-[var(--ease-out)] active:scale-[.97] disabled:pointer-events-none disabled:opacity-45',
+  'relative inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 ease-[var(--ease-out)] active:scale-[.98] disabled:pointer-events-none disabled:opacity-45',
   {
     variants: {
       variant: {
-        primary:
-          'bg-accent text-accent-ink shadow-glow [background-image:linear-gradient(180deg,rgb(255_255_255/.2),transparent_60%)] hover:brightness-105',
-        secondary: 'border border-hairline bg-surface-2 text-text shadow-soft hover:bg-surface-3',
+        primary: 'bg-accent text-accent-ink shadow-[inset_0_1px_0_rgb(255_255_255/.18)] hover:bg-accent/90',
+        secondary: 'border border-hairline bg-surface-2 text-text hover:bg-surface-3',
         ghost: 'text-text hover:bg-surface-2 active:bg-surface-2',
-        outline: 'border-2 border-accent/70 bg-accent/5 text-accent hover:bg-accent/10',
-        danger:
-          'bg-danger text-white shadow-soft [background-image:linear-gradient(180deg,rgb(255_255_255/.14),transparent_60%)]',
-        success:
-          'bg-success text-bg shadow-soft [background-image:linear-gradient(180deg,rgb(255_255_255/.18),transparent_60%)]',
+        outline: 'border border-accent/45 text-accent hover:bg-accent/8',
+        danger: 'bg-danger text-white hover:bg-danger/90',
+        success: 'bg-success text-bg hover:bg-success/90',
       },
       size: {
         sm: 'h-12 px-4 text-sm',
         md: 'h-12 px-5 text-base',
-        lg: 'h-14 px-6 text-lg',
-        xl: 'h-16 px-6 text-xl',
+        lg: 'h-14 px-6 text-base',
+        xl: 'h-14 px-6 text-lg',
         icon: 'size-12 text-xl',
       },
       block: { true: 'w-full', false: '' },
@@ -98,7 +106,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
             SPINNER_TONE[variant ?? 'primary'],
           )}
         >
-          <span className="btn-spinner size-6 rounded-full border-[3px] border-current border-t-transparent" />
+          <span className="btn-spinner size-5 rounded-full border-2 border-current border-t-transparent" />
         </span>
       )}
     </button>
@@ -120,7 +128,7 @@ export const IconButton = forwardRef<
       className={cn('rounded-xl', className)}
       {...props}
     >
-      <Icon size={22} />
+      <Icon size={20} />
     </Button>
   );
 });
@@ -134,7 +142,7 @@ export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) 
   return (
     <span
       className={cn(
-        'border-hairline bg-surface-2 text-muted inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap',
+        'keycap tabular text-muted inline-flex h-6 items-center gap-1 px-2 text-xs font-medium whitespace-nowrap',
         className,
       )}
       {...props}
@@ -150,14 +158,14 @@ export function Notice({
   children: ReactNode;
 }) {
   const tones = {
-    info: 'border-accent/30 bg-accent/8',
+    info: 'border-hairline bg-surface-2',
     warn: 'border-brand/45 bg-brand/10',
     danger: 'border-danger/45 bg-danger/10',
     success: 'border-success/45 bg-success/10',
   };
   const icons = { info: IconInfo, warn: IconAlert, danger: IconBan, success: IconCheck };
   const iconTone = {
-    info: 'text-accent',
+    info: 'text-muted',
     warn: 'text-brand',
     danger: 'text-danger',
     success: 'text-success',
@@ -165,7 +173,7 @@ export function Notice({
   const Icon = icons[tone];
   return (
     <div
-      className={cn('flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-sm leading-7', tones[tone])}
+      className={cn('flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-7', tones[tone])}
       role="status"
     >
       <Icon size={18} className={cn('mt-1.5', iconTone[tone])} />
@@ -180,7 +188,7 @@ export function Avatar({ name, size = 40, className }: { name: string; size?: nu
     <span
       aria-hidden
       className={cn(
-        'inline-grid shrink-0 place-items-center rounded-full font-black text-black/80 shadow-[inset_0_-2px_0_rgb(0_0_0/.12),inset_0_1px_0_rgb(255_255_255/.35)]',
+        'inline-grid shrink-0 place-items-center rounded-full font-semibold text-black/75 shadow-[inset_0_-1px_0_rgb(0_0_0/.12)]',
         className,
       )}
       style={{ width: size, height: size, background: avatarColor(name), fontSize: size * 0.42 }}
@@ -217,18 +225,60 @@ export function PlayerChip({
       data-testid={testId}
       aria-pressed={onClick ? selected : undefined}
       className={cn(
-        'surface flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-start',
+        'surface flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-start',
         onClick && 'pressable hover:bg-surface-2',
         muted && 'opacity-45',
-        selected && 'border-accent bg-accent/12 ring-accent/60 ring-2',
+        selected && 'border-accent/70 bg-accent/10',
         className,
       )}
     >
       <Avatar name={name} />
-      <span className="min-w-0 flex-1 truncate font-bold">{name}</span>
+      <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
       {badges}
       {trailing}
     </Comp>
+  );
+}
+
+/** "has voted / still thinking" mark at the end of a player row */
+export function VoteMark({ done }: { done: boolean }) {
+  return done ? (
+    <IconCheck size={18} className="text-success" />
+  ) : (
+    <IconClock size={18} className="text-muted" />
+  );
+}
+
+/**
+ * A role, drawn as a small playing card: the role's first letter in the corner and large in the
+ * middle, in the tone of its side. Replaces role emoji everywhere (the card table is the app's world).
+ */
+export function RoleMark({
+  name,
+  tone = 'accent',
+  size = 'lg',
+  className,
+}: {
+  name: string;
+  tone?: 'accent' | 'danger' | 'muted';
+  size?: 'sm' | 'lg';
+  className?: string;
+}) {
+  const letter = [...(name.trim() || '?')][0];
+  const ink = tone === 'danger' ? 'text-danger' : tone === 'muted' ? 'text-muted' : 'text-accent';
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'border-hairline bg-surface-2 relative inline-grid shrink-0 place-items-center border shadow-[var(--highlight),var(--shadow-sm)]',
+        size === 'lg' ? 'h-24 w-17 rounded-xl text-4xl' : 'h-10 w-7 rounded-md text-base',
+        ink,
+        className,
+      )}
+    >
+      {size === 'lg' && <span className="absolute start-2 top-1 text-xs font-semibold">{letter}</span>}
+      <span className="font-semibold">{letter}</span>
+    </span>
   );
 }
 
@@ -240,10 +290,10 @@ export function StatusDot({ tone, label }: { tone: 'ok' | 'wait' | 'off'; label:
       aria-label={label}
       title={label}
       className={cn(
-        'inline-block size-3 shrink-0 rounded-full ring-4',
-        tone === 'ok' && 'bg-success ring-success/15',
-        tone === 'wait' && 'bg-brand ring-brand/15 animate-soft-pulse',
-        tone === 'off' && 'bg-muted/60 ring-muted/10',
+        'inline-block size-2.5 shrink-0 rounded-full',
+        tone === 'ok' && 'bg-success',
+        tone === 'wait' && 'bg-brand',
+        tone === 'off' && 'bg-muted/50',
       )}
     />
   );
@@ -275,7 +325,9 @@ export function Screen({
           <header className="safe-top border-hairline bg-bg/75 sticky top-0 z-20 border-b backdrop-blur-xl">
             <div className="flex h-16 items-center gap-1.5 px-3">
               {onBack && <IconButton label={t('common.back')} icon={IconBack} onClick={onBack} />}
-              <h1 className={cn('min-w-0 flex-1 truncate text-xl font-black', !onBack && 'ps-1')}>{title}</h1>
+              <h1 className={cn('min-w-0 flex-1 truncate text-lg font-semibold', !onBack && 'ps-1')}>
+                {title}
+              </h1>
               {headerEnd && <div className="flex items-center gap-1">{headerEnd}</div>}
             </div>
           </header>
@@ -304,7 +356,7 @@ export function SectionTitle({
 }) {
   return (
     <div className={cn('mt-2 flex items-center gap-2', className)}>
-      <h2 className="text-muted flex min-w-0 flex-1 items-center gap-2 text-sm font-black">{children}</h2>
+      <h2 className="text-muted flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">{children}</h2>
       {action}
     </div>
   );
@@ -334,22 +386,19 @@ export function ListRow({
     <>
       {Icon && (
         <span
-          className={cn(
-            'grid size-10 shrink-0 place-items-center rounded-xl',
-            danger ? 'bg-danger/12 text-danger' : 'bg-accent/12 text-accent',
-          )}
+          className={cn('grid size-6 shrink-0 place-items-center', danger ? 'text-danger' : 'text-muted')}
         >
           <Icon size={20} />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn('font-bold', danger && 'text-danger')}>{label}</span>
+        <span className={cn('font-medium', danger && 'text-danger')}>{label}</span>
         {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
       </span>
       {trailing}
     </>
   );
-  const cls = 'surface pressable flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start';
+  const cls = 'surface pressable flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-2 text-start';
   if (href)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={cls} data-testid={testId}>
@@ -407,16 +456,16 @@ export function Sheet({
             onClick={onClose}
           />
           <m.div
-            className="border-hairline bg-surface shadow-lift relative flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-[28px] border"
+            className="border-hairline bg-surface shadow-lift relative flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-[20px] border"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%', transition: { duration: 0.18, ease: 'easeIn' } }}
             transition={{ duration: 0.28, ease: EASE }}
           >
-            <div className="bg-border mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full" aria-hidden />
+            <div className="bg-border mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" aria-hidden />
             <div className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-1">
               {title && (
-                <h2 id={id} className="min-w-0 flex-1 text-lg font-black">
+                <h2 id={id} className="min-w-0 flex-1 text-lg font-semibold">
                   {title}
                 </h2>
               )}
@@ -453,12 +502,12 @@ export const TextField = forwardRef<
   const fid = id ?? auto;
   return (
     <label htmlFor={fid} className="flex flex-col gap-1.5">
-      {label && <span className="text-muted text-sm font-bold">{label}</span>}
+      {label && <span className="text-muted text-sm font-medium">{label}</span>}
       <input
         ref={ref}
         id={fid}
         className={cn(
-          'border-hairline bg-surface-2 placeholder:text-muted/60 focus:border-accent focus:ring-accent/15 h-14 rounded-2xl border px-4 text-lg font-semibold transition-[border-color,box-shadow] duration-150 outline-none focus:ring-4 disabled:opacity-50',
+          'border-hairline bg-surface-2 placeholder:text-muted/60 focus:border-accent/70 h-14 rounded-xl border px-4 text-base font-medium transition-colors duration-150 outline-none disabled:opacity-50',
           className,
         )}
         {...props}
@@ -547,11 +596,11 @@ export function Stepper({
   };
   const dec = useHoldRepeat(move(-1));
   const inc = useHoldRepeat(move(1));
-  const stepBtn = 'bg-surface border-hairline size-12 touch-none rounded-xl border text-text shadow-soft';
+  const stepBtn = 'bg-surface border-hairline size-12 touch-none rounded-lg border text-text';
   return (
-    <div className="border-hairline bg-surface-2 flex items-center justify-between gap-3 rounded-2xl border p-1.5 ps-4">
+    <div className="border-hairline bg-surface-2 flex items-center justify-between gap-3 rounded-xl border p-1 ps-4">
       <span className="flex min-w-0 flex-col">
-        <span className="leading-6 font-semibold">{label}</span>
+        <span className="leading-6 font-medium">{label}</span>
         {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
       </span>
       <div className="flex shrink-0 items-center gap-1" dir="ltr">
@@ -566,7 +615,7 @@ export function Stepper({
           <IconMinus size={20} />
         </Button>
         <output
-          className="tabular min-w-16 px-1 text-center text-lg font-black"
+          className="tabular min-w-16 px-1 text-center text-lg font-semibold"
           aria-live="polite"
           data-testid="stepper-value"
           dir="auto"
@@ -605,10 +654,10 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="border-hairline bg-surface-2 pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-start active:scale-[.99]"
+      className="border-hairline bg-surface-2 pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-start active:scale-[.99]"
     >
       <span className="flex min-w-0 flex-col">
-        <span className="leading-6 font-semibold">{label}</span>
+        <span className="leading-6 font-medium">{label}</span>
         {hint && <span className="text-muted text-xs leading-5">{hint}</span>}
       </span>
       <span
@@ -654,7 +703,7 @@ export function ChipSelect({
   };
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <span className="text-muted text-sm font-bold">{label}</span>}
+      {label && <span className="text-muted text-sm font-medium">{label}</span>}
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <Chip key={o.value} on={on(o.value)} onClick={() => toggle(o.value)}>
@@ -688,8 +737,8 @@ export function Chip({
       onClick={onClick}
       data-testid={testId}
       className={cn(
-        'pressable inline-flex h-12 items-center gap-1.5 rounded-full border px-4 text-sm font-bold',
-        on ? 'border-accent bg-accent/15 text-text' : 'border-hairline bg-surface-2 text-muted',
+        'pressable inline-flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-medium',
+        on ? 'border-accent/60 bg-accent/10 text-text' : 'border-hairline bg-surface-2 text-muted',
         className,
       )}
     >
@@ -712,9 +761,9 @@ export function Segmented<V extends string>({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <span className="text-muted text-sm font-bold">{label}</span>}
+      {label && <span className="text-muted text-sm font-medium">{label}</span>}
       <div
-        className="border-hairline bg-surface-2 flex gap-1 rounded-2xl border p-1"
+        className="border-hairline bg-surface-2 flex gap-1 rounded-xl border p-1"
         role="radiogroup"
         aria-label={label}
       >
@@ -726,8 +775,10 @@ export function Segmented<V extends string>({
             aria-checked={o.value === value}
             onClick={() => onChange(o.value)}
             className={cn(
-              'min-h-12 flex-1 rounded-xl px-2 text-sm font-bold transition-[background-color,color,box-shadow] duration-200',
-              o.value === value ? 'bg-accent text-accent-ink shadow-soft' : 'text-muted hover:text-text',
+              'min-h-12 flex-1 rounded-lg border px-2 text-sm font-medium transition-colors duration-150',
+              o.value === value
+                ? 'border-hairline bg-surface-3 text-text shadow-[var(--highlight)]'
+                : 'text-muted hover:text-text border-transparent',
             )}
           >
             {o.label}
@@ -814,7 +865,7 @@ export function Timer({
         key={urgent && sec > 0 ? sec : 'calm'}
         data-testid="timer"
         className={cn(
-          'ltr tabular absolute font-black',
+          'ltr tabular absolute font-medium',
           urgent && 'text-danger',
           urgent && sec > 0 && 'animate-tick',
         )}
@@ -876,22 +927,22 @@ export function HoldReveal({
       >
         <span
           className={cn(
-            'border-accent/45 bg-surface absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border-2 border-dashed [backface-visibility:hidden]',
+            'border-accent/35 bg-surface absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border [backface-visibility:hidden]',
             '[background-image:repeating-linear-gradient(135deg,rgb(var(--accent-rgb)/7%)_0_12px,transparent_12px_24px)]',
           )}
         >
           {!compact && (
-            <span className="bg-accent/15 text-accent grid size-20 place-items-center rounded-full text-4xl">
-              👆
+            <span className="border-accent/30 text-accent grid size-16 place-items-center rounded-full border">
+              <IconEye size={28} />
             </span>
           )}
-          <span className={compact ? 'text-sm font-black' : 'text-lg font-black'}>
-            {compact && '👆 '}
+          <span className={cn('flex items-center gap-2 font-semibold', compact ? 'text-sm' : 'text-lg')}>
+            {compact && <IconEye size={18} className="text-accent" />}
             {label ?? t('common.holdToSee')}
           </span>
           {!compact && <span className="text-muted text-sm">{t('common.releaseToHide')}</span>}
         </span>
-        <span className="border-accent bg-surface-2 shadow-glow absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border-2 p-4 [backface-visibility:hidden]">
+        <span className="border-accent/60 bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border p-4 [backface-visibility:hidden]">
           {open && children}
         </span>
       </m.button>
@@ -904,11 +955,11 @@ export function Handoff({ name, onReady, reason }: { name: string; onReady: () =
   const t = useT();
   return (
     <div className="animate-pop flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
-      <span className="text-muted text-sm font-bold">{t('pp.giveTo')}</span>
-      <span className="ring-accent/40 shadow-glow rounded-full ring-4 ring-offset-4 ring-offset-[var(--bg)]">
+      <span className="text-muted text-sm">{t('pp.giveTo')}</span>
+      <span className="ring-accent/50 rounded-full ring-2 ring-offset-4 ring-offset-[var(--bg)]">
         <Avatar name={name} size={112} />
       </span>
-      <h2 className="text-4xl font-black" data-testid="handoff-name">
+      <h2 className="text-4xl font-semibold" data-testid="handoff-name">
         {name}
       </h2>
       {reason && <p className="text-muted max-w-xs">{reason}</p>}
@@ -944,13 +995,7 @@ export function PlayerPicker({
           muted={disabled?.(p.id)}
           onClick={disabled?.(p.id) ? undefined : () => onChange(p.id)}
           badges={badge?.(p.id)}
-          trailing={
-            value === p.id ? (
-              <span className="bg-accent text-accent-ink grid size-6 place-items-center rounded-full">
-                <IconCheck size={14} />
-              </span>
-            ) : undefined
-          }
+          trailing={value === p.id ? <IconCheck size={20} className="text-accent" /> : undefined}
         />
       ))}
     </div>
@@ -965,7 +1010,7 @@ export function Confetti({ active }: { active: boolean }) {
       dx: (Math.random() - 0.5) * 40,
       delay: Math.random() * 0.4,
       dur: 1.6 + Math.random() * 1.2,
-      color: ['#ffcf5c', '#ff6fb5', '#a98bff', '#2ed3b7', '#ff9f43'][i % 5],
+      color: ['#f0b654', '#ec78a4', '#82a8f0', '#48c4aa', '#ee9648'][i % 5],
     })),
   );
   if (!active) return null;
@@ -989,7 +1034,7 @@ export function Confetti({ active }: { active: boolean }) {
 
 export function BigWord({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('text-center text-4xl leading-tight font-black break-words', className)}>
+    <div className={cn('text-center text-4xl leading-tight font-semibold break-words', className)}>
       {children}
     </div>
   );
@@ -1095,10 +1140,8 @@ export function PhaseBanner({ id, icon, title }: { id: string | null; icon: Reac
             animate={{ transform: 'translateY(0px) scale(1)', opacity: 1 }}
             transition={{ duration: 0.34, ease: EASE }}
           >
-            <span className="text-7xl drop-shadow-[0_8px_24px_rgb(0_0_0/.5)]">{icon}</span>
-            <span className="text-3xl font-black text-white drop-shadow-[0_2px_8px_rgb(0_0_0/.6)]">
-              {title}
-            </span>
+            <span className="text-white">{icon}</span>
+            <span className="text-3xl font-semibold text-white">{title}</span>
           </m.div>
         </m.div>
       )}

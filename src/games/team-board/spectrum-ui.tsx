@@ -4,6 +4,7 @@ import { PackPicker } from '@/custom/PackPicker';
 import { useNum, useT } from '@/i18n';
 import { Badge, Button, Card, Notice, Segmented, Stepper, TextField, Toggle } from '@/ui/kit';
 import type { SpecAction, SpecConfig, SpecView } from './spectrum';
+import { IconLock, IconTrophy } from '@/ui/icons';
 
 const BEST_KEY = 'pg:spectrum-best';
 /** co-op high score lives on this device only (a per-viewer convenience) */
@@ -167,7 +168,11 @@ export function SpectrumPlay({ view, dispatch, me, isHost }: PlayProps<SpecView,
           {t('spec.coopRound', { n: Math.min(view.round + 1, view.maxRounds), total: view.maxRounds })}
         </span>
       </span>
-      {best > 0 && <Badge>🏆 {t('spec.best', { n: best })}</Badge>}
+      {best > 0 && (
+        <Badge>
+          <IconTrophy size={12} /> {t('spec.best', { n: best })}
+        </Badge>
+      )}
     </Card>
   ) : (
     <div className="grid grid-cols-2 gap-2">
@@ -227,7 +232,7 @@ export function SpectrumPlay({ view, dispatch, me, isHost }: PlayProps<SpecView,
       {view.phase === 'dial' &&
         (onActive ? (
           <Button size="lg" onClick={() => dispatch({ type: 'lock' })} data-testid="spec-lock">
-            🔒 {t('spec.lock')}
+            <IconLock size={20} /> {t('spec.lock')}
           </Button>
         ) : (
           <Notice>{t('spec.teamMoving')}</Notice>

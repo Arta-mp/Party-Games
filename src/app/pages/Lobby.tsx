@@ -193,7 +193,6 @@ export function LobbyPage() {
         title={
           gameMeta ? (
             <span className="flex items-center gap-2">
-              <span aria-hidden>{gameMeta.emoji}</span>
               <span className="truncate">{t(`game.${gameMeta.id}.name`)}</span>
             </span>
           ) : (

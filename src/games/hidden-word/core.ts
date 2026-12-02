@@ -643,7 +643,7 @@ export function resultHW(s: HWState): GameResult | null {
     scores,
     reveal: s.players.map((p) => ({
       playerId: p.id,
-      label: `${roleOf(s, p.id).emoji} ${roleOf(s, p.id).nameFa}`,
+      label: roleOf(s, p.id).nameFa,
     })),
     highlights: o.team === 'citizens' ? [] : winners.map((id) => ({ key: 'spy-win', playerId: id })),
   };

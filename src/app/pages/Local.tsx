@@ -253,7 +253,6 @@ export function LocalPlay() {
       family={meta.family}
       title={
         <span className="flex items-center gap-2">
-          <span aria-hidden>{meta.emoji}</span>
           <span className="truncate">{t(`game.${meta.id}.name`)}</span>
         </span>
       }

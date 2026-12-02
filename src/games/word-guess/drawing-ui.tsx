@@ -30,6 +30,7 @@ import {
   type DrawView,
   type Stroke,
 } from './drawing';
+import { IconCheck, IconPencil, IconTrash } from '@/ui/icons';
 
 export function DrawingSetup({ config, onChange }: SetupProps<DrawConfig>) {
   const t = useT();
@@ -187,8 +188,12 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
         .sort((a, b) => (view.scores[b.id] ?? 0) - (view.scores[a.id] ?? 0))
         .map((p) => (
           <Badge key={p.id} className={cn(view.solved.includes(p.id) && 'bg-success/25 text-text')}>
-            {p.id === view.drawer ? '🎨' : view.solved.includes(p.id) ? '✅' : ''} {p.name}{' '}
-            {num(view.scores[p.id] ?? 0)}
+            {p.id === view.drawer ? (
+              <IconPencil size={14} className="inline" />
+            ) : view.solved.includes(p.id) ? (
+              <IconCheck size={14} className="text-success inline" />
+            ) : null}{' '}
+            {p.name} {num(view.scores[p.id] ?? 0)}
           </Badge>
         ))}
     </div>
@@ -284,7 +289,7 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
             onStroke={(s) => dispatch({ type: 'stroke', s })}
           />
         ) : (
-          <Card className="py-10 text-center text-lg">📝 {t('draw.paper')}</Card>
+          <Card className="py-10 text-center text-lg">{t('draw.paper')}</Card>
         )}
         {amDrawer && view.canvas && (
           <div className="flex flex-wrap items-center gap-2">
@@ -327,7 +332,7 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
               onClick={() => dispatch({ type: 'clear' })}
               aria-label="clear"
             >
-              🗑️
+              <IconTrash size={20} />
             </Button>
           </div>
         )}
@@ -386,7 +391,18 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
               key={view.guesses.length - i}
               className={cn('animate-pop text-sm', g.ok ? 'text-success font-bold' : 'text-muted')}
             >
-              {name(g.p)}: {g.ok ? (g.text ? `${g.text} ✅` : t('draw.gotIt')) : g.text}
+              {name(g.p)}:{' '}
+              {g.ok ? (
+                g.text ? (
+                  <>
+                    {g.text} <IconCheck size={14} className="text-success inline" />
+                  </>
+                ) : (
+                  t('draw.gotIt')
+                )
+              ) : (
+                g.text
+              )}
             </span>
           ))}
         </div>

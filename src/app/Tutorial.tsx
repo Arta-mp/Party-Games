@@ -1,16 +1,12 @@
 import { AnimatePresence, m } from 'motion/react';
 import { useState, type ComponentType } from 'react';
 import { useT } from '@/i18n';
-import { IconGlobe, IconPhone, IconSparkles } from '@/ui/icons';
+import { IconEye, IconGlobe, IconPhone, IconSparkles } from '@/ui/icons';
 import { Button } from '@/ui/kit';
 import { useSettings } from './settings';
 
 function IconHold({ size = 20 }: { size?: number }) {
-  return (
-    <span aria-hidden style={{ fontSize: size }}>
-      👆
-    </span>
-  );
+  return <IconEye size={size} />;
 }
 
 const SLIDES: { icon: ComponentType<{ size?: number }>; k: string }[] = [

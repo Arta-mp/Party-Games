@@ -58,7 +58,6 @@ export interface GameResult {
 export interface GameMeta {
   id: string;
   family: FamilyId;
-  emoji: string;
   minPlayers: number;
   maxPlayers: number;
   supportsPassAndPlay: boolean;

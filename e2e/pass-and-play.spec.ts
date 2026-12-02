@@ -74,7 +74,7 @@ test('pass & play: a full 4-player round of classic spy', async ({ page }) => {
   await page.getByTestId('submit-guess').click();
 
   await expect(page.getByTestId('results')).toBeVisible();
-  await expect(page.getByTestId('result-title')).toHaveText('شهروندها بردند!');
+  await expect(page.getByTestId('result-title')).toHaveText('شهروندها بردند');
   await shot(page, 'pp-07-results');
 
   // next round keeps the session scoreboard
