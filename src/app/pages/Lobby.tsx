@@ -434,7 +434,7 @@ export function LobbyPage() {
       >
         {t('lobby.players', { n: connected })}
       </SectionTitle>
-      <div className="stagger flex flex-col gap-2" data-testid="player-list">
+      <div className="ios-group flex flex-col" data-testid="player-list">
         {lobby.players.map((p) => {
           const ready = p.id === lobby.hostId || (p.id === me ? imReady : p.ready);
           return (
