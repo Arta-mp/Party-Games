@@ -79,7 +79,7 @@ export function LocalSetup() {
     <Screen
       title={
         <span className="flex items-center gap-2">
-          <IconPhone size={20} className="text-brand" /> {t('home.local')}
+          <IconPhone size={20} className="text-muted" /> {t('home.local')}
         </span>
       }
       onBack={() => nav('/')}
@@ -139,6 +139,7 @@ export function LocalSetup() {
         </div>
         <Button
           type="submit"
+          variant="secondary"
           size="icon"
           className="size-14"
           disabled={nameErr !== 'ok' || dup}

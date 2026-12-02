@@ -40,7 +40,9 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-accent text-accent-ink shadow-[inset_0_1px_0_rgb(255_255_255/.18)] hover:bg-accent/90',
+        // off-white (dark themes) / near-black (light themes) with the page colour as ink: the game's
+        // colour stays for selections and the game itself instead of a coloured slab on every screen
+        primary: 'bg-text text-bg shadow-[inset_0_1px_0_rgb(255_255_255/.18)] hover:bg-text/90',
         secondary: 'border border-hairline bg-surface-2 text-text hover:bg-surface-3',
         ghost: 'text-text hover:bg-surface-2 active:bg-surface-2',
         outline: 'border border-accent/45 text-accent hover:bg-accent/8',
@@ -71,7 +73,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   };
 
 const SPINNER_TONE: Record<string, string> = {
-  primary: 'text-accent-ink',
+  primary: 'text-bg',
   secondary: 'text-text',
   ghost: 'text-text',
   outline: 'text-accent',
