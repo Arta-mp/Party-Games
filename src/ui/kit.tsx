@@ -480,7 +480,10 @@ export function Sheet({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-  return (
+  if (typeof document === 'undefined') return null;
+  // portalled to <body>: inside the animated screen a fixed layer sits in the screen's own stacking
+  // context, under its sticky bar and footer (the picker sheet slid underneath the start button)
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
@@ -540,7 +543,8 @@ export function Sheet({
           </m.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -1182,7 +1186,8 @@ export function PhaseBanner({ id, icon, title }: { id: string | null; icon: Reac
     const t = setTimeout(() => setShown(null), 1250);
     return () => clearTimeout(t);
   }, [id]);
-  return (
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence>
       {shown && (
         <m.div
@@ -1205,6 +1210,7 @@ export function PhaseBanner({ id, icon, title }: { id: string | null; icon: Reac
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

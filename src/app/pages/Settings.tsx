@@ -125,7 +125,7 @@ export function SettingsPage() {
           { value: 'broadcast', label: t('settings.sameDevice') },
         ]}
       />
-      <Card className="flex flex-col gap-3 bg-transparent p-0">
+      <div className="flex flex-col gap-3">
         <TextField
           label={t('settings.turnUrl')}
           value={s.turnUrl}
@@ -148,7 +148,7 @@ export function SettingsPage() {
             className="ltr text-base"
           />
         </div>
-      </Card>
+      </div>
 
       <SectionTitle>
         <IconInfo size={16} /> {t('settings.about')}

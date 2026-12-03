@@ -458,7 +458,7 @@ export const fa = {
   'ml.next': 'سؤال بعدی',
   'ml.finish': 'پایان',
   'ml.result': 'نتیجه‌ی نهایی',
-  'ml.historyLine': '«{q}» → {names}',
+  'ml.historyLine': '«{q}» ← {names}',
   'td.cfg.level': 'دسته‌ی کارت‌ها (چند تا را می‌شود با هم روشن کرد)',
   'td.cfg.turns': 'تعداد نوبت',
   'td.level.family': 'خانوادگی',

@@ -96,6 +96,10 @@ export function ResultsView({
   useEffect(() => {
     play(won ? 'win' : 'lose');
   }, [won]);
+  // the round ended wherever the game screen was scrolled to: show the result from its title
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? id;
   const winners = result.winners.slice(0, 6);
   return (
