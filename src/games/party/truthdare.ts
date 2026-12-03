@@ -138,14 +138,19 @@ export const truthDare: GameModule<TDConfig, TDState, TDAction, TDView> = {
         return s;
       }
       case 'custom': {
-        // someone else writes their own truth/dare for the chosen player
-        if (s.phase !== 'task' || (actor === s.current && !s.local)) return state;
+        // someone else writes their own truth/dare for the chosen player; the first one written stays
+        // (a later write would silently replace a card someone just wrote)
+        if (s.phase !== 'task' || (actor === s.current && !s.local) || s.author != null) return state;
         s.prompt = action.text;
         s.author = actor;
         return s;
       }
       case 'done': {
-        if (s.phase !== 'task' || !(hostOk || actor === s.current)) return state;
+        if (s.phase !== 'task') return state;
+        // online, the chosen player can't award themselves the point: someone else confirms it was done
+        // (any other player, the host included); skipping is up to the chosen player or the host
+        if (action.ok && !s.local && actor === s.current) return state;
+        if (!action.ok && !(hostOk || actor === s.current)) return state;
         if (action.ok && s.current)
           s.points[s.current] = (s.points[s.current] ?? 0) + (s.kind === 'dare' ? 2 : 1);
         if (!action.ok && s.current && s.cfg.skipPenalty)

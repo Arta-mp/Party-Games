@@ -83,7 +83,6 @@ export function LocalSetup() {
         </span>
       }
       onBack={() => nav('/')}
-      family={meta?.family}
       footer={
         <div className="flex flex-col gap-2">
           {error && (
@@ -156,7 +155,7 @@ export function LocalSetup() {
             name={n}
             badges={
               i === 0 ? (
-                <Badge className="text-accent">
+                <Badge className="text-brand">
                   <IconCrown size={12} /> {t('lobby.host')}
                 </Badge>
               ) : undefined

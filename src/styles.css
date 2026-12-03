@@ -405,7 +405,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -434,30 +434,38 @@ button:disabled {
   padding-top: env(safe-area-inset-top);
 }
 
-/* surfaces: an iOS grouped cell (no border, no shadow: the background step is the separation) */
-.surface {
-  background: var(--surface);
-  border: 1px solid transparent;
-}
+/*
+   Base component looks live in the components layer: a utility on the same element (a selected row's
+   tint, a transparent card) must win. Unlayered, they silently overrode every utility.
+*/
+@layer components {
+  /* surfaces: an iOS grouped cell (no border, no shadow: the background step is the separation) */
+  .surface {
+    background: var(--surface);
+    border: 1px solid transparent;
+  }
 
-/* counts and small labels: an iOS capsule on the system fill */
-.keycap {
-  background: var(--fill);
-  border-radius: 999px;
+  /* counts and small labels: an iOS capsule on the system fill */
+  .keycap {
+    background: var(--fill);
+    border-radius: 999px;
+  }
 }
 
 /* press feedback for anything tappable that isn't a <Button> */
-.pressable {
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out),
-    opacity 160ms var(--ease-out);
-}
-/* iOS highlight: the control dims the instant it's touched (no shrinking) */
-.pressable:active {
-  opacity: 0.55;
-  transition-duration: 0ms;
+@layer components {
+  .pressable {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms var(--ease-out),
+      border-color 160ms var(--ease-out),
+      opacity 160ms var(--ease-out);
+  }
+  /* iOS highlight: the control dims the instant it's touched (no shrinking) */
+  .pressable:active {
+    opacity: 0.55;
+    transition-duration: 0ms;
+  }
 }
 
 @keyframes pg-pop {
@@ -509,9 +517,12 @@ button:disabled {
     transform: translate3d(0, -10vh, 0) rotate(0deg);
     opacity: 1;
   }
+  75% {
+    opacity: 1;
+  }
   100% {
     transform: translate3d(var(--dx, 0), 105vh, 0) rotate(720deg);
-    opacity: 0.9;
+    opacity: 0;
   }
 }
 

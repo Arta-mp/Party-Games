@@ -3,10 +3,10 @@
  * UI enters/exits with a strong ease-out under 300 ms; things that move across the screen use
  * ease-in-out; playful game moments may use a gentle spring. Exits run at ~70% of the entry time.
  */
-export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 export const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
-/** gentle, Apple-style spring for playful moments (cards landing, score bumps) */
-export const SPRING = { type: 'spring', duration: 0.45, bounce: 0.2 } as const;
+/** Apple's default: a critically damped spring (no overshoot; bounce only after a flick or throw) */
+export const SPRING = { type: 'spring', duration: 0.4, bounce: 0 } as const;
 
 export const DUR = {
   press: 0.16,

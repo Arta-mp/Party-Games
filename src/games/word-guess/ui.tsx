@@ -22,9 +22,10 @@ import {
 } from '@/ui/kit';
 import type { WGAction, WGView } from './core';
 import { useTilt } from './tilt';
-import { IconCheck, IconDice, IconForward, IconPhone, IconVolume } from '@/ui/icons';
+import { IconCheck, IconDice, IconForward, IconPhone, IconPlay, IconVolume } from '@/ui/icons';
 
-const TEAM_COLORS = ['bg-team-a', 'bg-team-b', 'bg-success', 'bg-brand'];
+// red, blue, green, yellow (the 4th used to be the app tint, i.e. the same blue as team 2)
+const TEAM_COLORS = ['bg-team-a', 'bg-team-b', 'bg-success', 'bg-[#ffd60a]'];
 
 /** card swap: rises in; leaves up when guessed, sideways when skipped or buzzed (transform strings: GPU) */
 const CARD_MOTION: Variants = {
@@ -267,7 +268,7 @@ export function WordGuessPlay({ view, dispatch, me, isHost, now }: PlayProps<WGV
         </Card>
         {(amPerformer || isHost) && (
           <Button size="xl" onClick={() => dispatch({ type: 'start' })} data-testid="wg-start">
-            ▶ {t('wg.go')}
+            <IconPlay size={18} /> {t('wg.go')}
           </Button>
         )}
         {view.mode === 'word.forehead' && tilt.needsButton && (

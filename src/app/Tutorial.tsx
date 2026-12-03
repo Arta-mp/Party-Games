@@ -1,7 +1,7 @@
 import { AnimatePresence, m } from 'motion/react';
 import { useState, type ComponentType } from 'react';
 import { useT } from '@/i18n';
-import { IconEye, IconGlobe, IconPhone, IconSparkles } from '@/ui/icons';
+import { IconDice, IconEye, IconGlobe, IconPhone } from '@/ui/icons';
 import { Button } from '@/ui/kit';
 import { useSettings } from './settings';
 
@@ -10,7 +10,7 @@ function IconHold({ size = 20 }: { size?: number }) {
 }
 
 const SLIDES: { icon: ComponentType<{ size?: number }>; k: string }[] = [
-  { icon: IconSparkles, k: 'tut.1' },
+  { icon: IconDice, k: 'tut.1' },
   { icon: IconGlobe, k: 'tut.2' },
   { icon: IconPhone, k: 'tut.3' },
   { icon: IconHold, k: 'tut.4' },

@@ -1,5 +1,5 @@
 import { m } from 'motion/react';
-import { memo, useId, useRef } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/ui/cn';
 import { EASE_OUT } from '@/ui/motion';
 import { isRed, rankOf, RANKS, SUITS, suitOf, type CardId } from './poker';
@@ -328,13 +328,29 @@ export function PlayingCard({
   className?: string;
 }) {
   const firstFlip = useRef(true);
+  // A dealt card lands face down and turns over afterwards. The face/back swap is an opacity
+  // transition, which never runs on the first render, so the card first renders face down and only
+  // then (two frames later) switches to its real side; otherwise it slid in as an empty space (or,
+  // on Safari, with its face mirrored) until halfway through the flip.
+  const [settled, setSettled] = useState(!deal);
+  useEffect(() => {
+    if (settled) return;
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setSettled(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [settled]);
   const dims = cn('relative inline-block aspect-[5/7] shrink-0', SIZES[size], className);
   if (card == null)
     return (
       <span className={cn(dims, 'rounded-[12%/9%] border-2 border-dashed border-white/25')} aria-hidden />
     );
   const faceUp = !hidden;
-  const showFace = faceUp && !mucked;
+  const showFace = settled && faceUp && !mucked;
   const flipDelay = deal && firstFlip.current ? delay + 0.26 : 0;
   const swapAt = flipDelay + FLIP_S / 2;
   const label = `${RANKS[rankOf(card)]}${SUITS[suitOf(card)]}`;

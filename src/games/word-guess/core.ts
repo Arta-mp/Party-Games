@@ -334,7 +334,10 @@ export function resultWG(s: WGState): GameResult | null {
     scores: Object.fromEntries(winners.map((w) => [w, 2])),
     reveal: s.players.map((p) => ({
       playerId: p.id,
-      label: `${s.teams.length > 1 && s.teams.some((t) => t.length > 1) ? `T${teamOf(s, p.id) + 1} · ` : ''}${s.performed[p.id] ?? 0}`,
+      label:
+        s.teams.length > 1 && s.teams.some((t) => t.length > 1)
+          ? { k: 'wg.revealTeam', p: { team: teamOf(s, p.id) + 1, n: s.performed[p.id] ?? 0 } }
+          : `${s.performed[p.id] ?? 0}`,
     })),
     highlights: mvp && mvp[1] > 0 ? [{ key: 'mvp', playerId: mvp[0] }] : [],
   };

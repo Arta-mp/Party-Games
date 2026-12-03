@@ -86,6 +86,31 @@ describe('relay fallback (phones that cannot connect directly)', () => {
     [a, b, c].forEach((l) => l.close());
   });
 
+  it('an impostor announcing its own key under a player id can neither read nor act for that player', async () => {
+    const bus = new MemBus();
+    const a = await withRelayFallback(deadDirect('A'), 'ROOM', [bus]);
+    const b = await withRelayFallback(deadDirect('B'), 'ROOM', [bus]);
+    await settle();
+    // someone who knows the room code joins as "B" with a key of their own, and even forges B's bye
+    const mallory = await withRelayFallback(deadDirect('B'), 'ROOM', [bus]);
+    bus.publish('party-games-fa-v1/relay/ROOM/p', JSON.stringify({ t: 'b', id: 'B' }));
+    // the forged bye only makes A think B stepped away until B's next beacon (at most BEACON_MS)
+    await settle(3300);
+    const atB: unknown[] = [];
+    const atMallory: unknown[] = [];
+    const atA: unknown[] = [];
+    b.onData((d) => atB.push(d));
+    mallory.onData((d) => atMallory.push(d));
+    a.onData((d, from) => atA.push([from, d]));
+    a.send({ role: 'secret for B' }, 'B');
+    mallory.send({ type: 'vote', target: 'A' }, 'A');
+    await settle(80);
+    expect(atB).toEqual([{ role: 'secret for B' }]);
+    expect(atMallory).toEqual([]);
+    expect(atA).toEqual([]);
+    [a, b, mallory].forEach((l) => l.close());
+  });
+
   it('a peer that leaves is reported gone; a quiet one expires', async () => {
     const bus = new MemBus();
     let t = 1_000_000;

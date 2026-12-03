@@ -30,7 +30,7 @@ import {
   type DrawView,
   type Stroke,
 } from './drawing';
-import { IconCheck, IconPencil, IconTrash, IconUndo } from '@/ui/icons';
+import { IconCheck, IconPencil, IconPlay, IconTrash, IconUndo } from '@/ui/icons';
 
 export function DrawingSetup({ config, onChange }: SetupProps<DrawConfig>) {
   const t = useT();
@@ -209,7 +209,7 @@ export function DrawingPlay({ view, dispatch, me, isHost, now }: PlayProps<DrawV
         </Card>
         {canRun && (
           <Button size="xl" onClick={() => dispatch({ type: 'start' })} data-testid="draw-start">
-            ▶ {t('wg.go')}
+            <IconPlay size={18} /> {t('wg.go')}
           </Button>
         )}
         {scoreboard}

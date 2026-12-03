@@ -63,7 +63,7 @@ function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { l
       {label && <span className="text-muted text-sm font-bold">{label}</span>}
       <textarea
         className={cn(
-          'border-border bg-surface-2 focus:border-accent min-h-40 rounded-2xl border p-3 text-base leading-8 outline-none',
+          'bg-surface focus:border-brand min-h-40 rounded-[var(--radius-card)] border border-transparent p-4 text-[17px] leading-8 outline-none',
           className,
         )}
         {...rest}
@@ -144,7 +144,7 @@ function AbilityRoleEditor({ initial, onDone }: { initial: AbilityRoleInput | nu
             key={s}
             type="button"
             onClick={() => setStep(i)}
-            className={cn('h-2 flex-1 rounded-full', i <= step ? 'bg-accent' : 'bg-border')}
+            className={cn('h-1.5 flex-1 rounded-full', i <= step ? 'bg-brand' : 'bg-fill-strong')}
             aria-label={t(s)}
           />
         ))}
@@ -439,7 +439,7 @@ function InfoRoleEditor({ initial, onDone }: { initial: InfoRole | null; onDone:
               }
               className={cn(
                 'h-10 rounded-full border px-3 text-sm',
-                on ? 'border-accent bg-accent/20' : 'border-border',
+                on ? 'border-brand bg-brand/15' : 'bg-fill border-transparent',
               )}
             >
               {saved.find((r) => r.id === k)?.nameFa ?? t(`custom.known.${k}`)}
@@ -531,7 +531,7 @@ function PackEditor({ initial, onDone }: { initial: Pack | null; onDone: () => v
               onClick={() => setKind(k)}
               className={cn(
                 'h-10 rounded-full border px-3 text-sm font-bold',
-                k === kind ? 'border-accent bg-accent/20' : 'border-border text-muted',
+                k === kind ? 'border-brand bg-brand/15' : 'bg-fill text-muted border-transparent',
               )}
               data-testid={`kind-${k}`}
             >
@@ -759,7 +759,7 @@ export function CustomPage() {
             placeholder={t('custom.importHint')}
             data-testid="import-text"
           />
-          <label className="border-hairline bg-surface-2 pressable focus-within:ring-accent flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed px-4 text-sm font-bold focus-within:ring-2">
+          <label className="border-hairline bg-surface-2 pressable focus-within:ring-brand flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed px-4 text-sm font-bold focus-within:ring-2">
             <IconDownload size={18} className="text-brand [transform:rotate(180deg)]" />
             {t('custom.importFile')}
             <input

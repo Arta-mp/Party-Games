@@ -682,6 +682,12 @@ export const en: Record<keyof typeof fa, string> = {
 
   'cw.cfg.turn': 'Guessing time per turn',
   'cw.red': 'Red',
+  'cw.reveal.red': 'Red',
+  'cw.reveal.blue': 'Blue',
+  'cw.reveal.redCaptain': 'Red · captain',
+  'cw.reveal.blueCaptain': 'Blue · captain',
+  'wg.revealTeam': 'Team {team} · {n}',
+  'common.guest': 'Guest',
   'cw.blue': 'Blue',
   'cw.left': '{n} left',
   'cw.youAre': 'You are on team {team} ({role})',

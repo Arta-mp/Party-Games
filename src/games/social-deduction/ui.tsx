@@ -34,6 +34,7 @@ import {
 import {
   IconChevronDown,
   IconClose,
+  IconForward,
   IconMoon,
   IconPencil,
   IconScale,
@@ -609,7 +610,8 @@ function MafiaTable({ view, dispatch, me, isHost, now, mode }: PlayProps<MafiaVi
               <div className="flex flex-wrap gap-1">
                 {view.me.teamPicks.map((tp) => (
                   <Badge key={tp.id} className="bg-danger/15 text-text">
-                    {name(tp.id)} → {tp.target ? name(tp.target) : '…'}
+                    {name(tp.id)} <IconForward size={14} className="text-muted inline" />{' '}
+                    {tp.target ? name(tp.target) : '…'}
                   </Badge>
                 ))}
               </div>

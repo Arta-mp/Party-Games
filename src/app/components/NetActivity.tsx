@@ -78,7 +78,7 @@ export function JoinProgress({ hostSeen, since }: { hostSeen: boolean; since: nu
         aria-valuenow={Math.round(fraction * 100)}
         aria-label={t('lobby.connecting')}
       >
-        <Bar fraction={fraction} className="bg-accent" />
+        <Bar fraction={fraction} className="bg-brand" />
       </div>
       <ol className="flex flex-col gap-2 text-start text-sm">
         {steps.map((s) => (
@@ -93,7 +93,7 @@ export function JoinProgress({ hostSeen, since }: { hostSeen: boolean; since: nu
               {s.done ? (
                 <IconCheck size={16} className="animate-pop-in" />
               ) : s.active ? (
-                <span className="bg-accent animate-soft-pulse size-2.5 rounded-full" />
+                <span className="bg-brand animate-soft-pulse size-2.5 rounded-full" />
               ) : (
                 <span className="bg-surface-3 size-2 rounded-full" />
               )}

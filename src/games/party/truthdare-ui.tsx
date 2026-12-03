@@ -139,8 +139,35 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
   const [spinning, setSpinning] = useState(false);
   const seen = useRef(spinId);
   const lastTick = useRef(-1);
+  const bottle = useRef<HTMLDivElement>(null);
   const notify = useRef(onSpinning);
   notify.current = onSpinning;
+
+  // The spin itself runs as a hardware-accelerated transform animation (compositor thread, so it stays
+  // smooth even when the page is busy). The tick sound only *reads* the bottle's on-screen angle once
+  // per frame, instead of driving the animation from JavaScript.
+  useEffect(() => {
+    if (!spinning) return;
+    let raf = 0;
+    const loop = () => {
+      const el = bottle.current;
+      if (el) {
+        const m = getComputedStyle(el).transform;
+        const parts = m.startsWith('matrix(') ? m.slice(7, -1).split(',').map(Number) : null;
+        if (parts && parts.length >= 2) {
+          const deg = (Math.atan2(parts[1]!, parts[0]!) * 180) / Math.PI;
+          const at = Math.floor(((((deg + sector / 2) % 360) + 360) % 360) / sector);
+          if (at !== lastTick.current) {
+            lastTick.current = at;
+            play('tick');
+          }
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [spinning, sector]);
 
   useEffect(() => {
     if (spinId === seen.current || !current) return;
@@ -148,6 +175,7 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
     if (prefersReducedMotion()) {
       setRotation(seat * sector);
       play('reveal');
+      notify.current(false);
       return;
     }
     setRotation((r) => landingAngle(r, seat, count, spinId));
@@ -202,21 +230,14 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
         })}
         {/* the bottle */}
         <m.div
+          ref={bottle}
           // only the bottle's own box turns (a rotating full-size layer would poke out of the screen
           // at its corners and make the page scroll sideways)
-          className="absolute inset-x-0 top-[28%] mx-auto flex h-[44%] w-[16%] justify-center"
+          className="absolute inset-x-0 top-[28%] mx-auto flex h-[44%] w-[16%] justify-center will-change-transform"
           initial={false}
-          animate={{ rotate: rotation }}
+          // a full transform string: motion hands it to the browser's own (GPU) animation engine
+          animate={{ transform: `rotate(${rotation}deg)` }}
           transition={spinning ? { duration: SPIN_MS / 1000, ease: [0.12, 0.8, 0.18, 1] } : { duration: 0 }}
-          onUpdate={(v) => {
-            if (!spinning) return;
-            const deg = Number(v.rotate ?? 0);
-            const at = Math.floor(((((deg + sector / 2) % 360) + 360) % 360) / sector);
-            if (at !== lastTick.current) {
-              lastTick.current = at;
-              play('tick');
-            }
-          }}
           onAnimationComplete={() => {
             if (!spinning) return;
             setSpinning(false);
@@ -244,8 +265,16 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
   const name = view.players.find((p) => p.id === view.current)?.name ?? '';
   const mine = view.local || me === view.current;
   const [custom, setCustom] = useState('');
-  // while the bottle turns, nobody's choice or card is shown yet (no spoilers)
-  const [spinning, setSpinning] = useState(false);
+  // While the bottle turns, nobody's choice or card is shown yet (no spoilers). Worked out during
+  // render from the spin id: a state set by the wheel's effect only lands a frame later, so a new card
+  // arriving over the network was painted for a moment before the spin hid it.
+  const latestSpin = useRef(view.spinId);
+  latestSpin.current = view.spinId;
+  const [landedSpin, setLandedSpin] = useState(view.spinId);
+  const spinning = view.spinId !== landedSpin;
+  const setSpinning = (on: boolean) => {
+    if (!on) setLandedSpin(latestSpin.current);
+  };
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
@@ -336,24 +365,30 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
               </Button>
             </form>
           )}
-          {(isHost || mine) && (
+          {/* online: others confirm the task was done (no points for yourself); the chosen player or the host may skip */}
+          {(view.local || (me && me !== view.current) || isHost || mine) && (
             <div className="grid grid-cols-2 gap-2">
-              <Button
-                size="lg"
-                variant="success"
-                onClick={() => (dispatch({ type: 'done', ok: true }), play('correct'))}
-                data-testid="td-done"
-              >
-                <IconCheck size={20} /> {t('td.did')}
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                onClick={() => dispatch({ type: 'done', ok: false })}
-                data-testid="td-skip"
-              >
-                {t('td.skip')}
-              </Button>
+              {(view.local || (me && me !== view.current)) && (
+                <Button
+                  size="lg"
+                  variant="success"
+                  onClick={() => (dispatch({ type: 'done', ok: true }), play('correct'))}
+                  data-testid="td-done"
+                >
+                  <IconCheck size={20} /> {t('td.did')}
+                </Button>
+              )}
+              {(isHost || mine) && (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className={view.local || (me && me !== view.current) ? undefined : 'col-span-2'}
+                  onClick={() => dispatch({ type: 'done', ok: false })}
+                  data-testid="td-skip"
+                >
+                  {t('td.skip')}
+                </Button>
+              )}
             </div>
           )}
         </>

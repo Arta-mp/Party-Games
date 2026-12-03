@@ -113,7 +113,11 @@ function Dial({
               key={w}
               className={
                 'animate-pop-in absolute inset-y-0 ' +
-                (i === 0 ? 'bg-brand/25' : i === 1 ? 'bg-brand/40' : 'bg-brand')
+                (i === 0
+                  ? 'bg-[rgb(255_214_10/0.3)]'
+                  : i === 1
+                    ? 'bg-[rgb(255_214_10/0.55)]'
+                    : 'bg-[#ffd60a]')
               }
               // revealed from the centre band outwards
               style={{

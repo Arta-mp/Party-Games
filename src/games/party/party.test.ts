@@ -157,7 +157,8 @@ describe('party.truthdare', () => {
       d.noop(other, { type: 'choose', kind: 'dare' });
       d.act(s.current!, { type: 'choose', kind: i % 2 ? 'dare' : 'truth' });
       expect((d.state as TDState).prompt).toBeTruthy();
-      d.act(s.current!, { type: 'done', ok: true });
+      d.noop(s.current!, { type: 'done', ok: true }); // no points for yourself
+      d.act(other, { type: 'done', ok: true });
     }
     expect(d.result()).not.toBeNull();
     const pts = Object.values((d.state as TDState).points).reduce((a, b) => a + b, 0);
@@ -195,7 +196,10 @@ describe('party.truthdare', () => {
     d.act(other, { type: 'custom', text: 'با لهجه‌ی شیرازی آواز بخوان' });
     expect((d.state as TDState).prompt).toBe('با لهجه‌ی شیرازی آواز بخوان');
     expect((d.state as TDState).author).toBe(other);
-    d.act(cur, { type: 'done', ok: true });
+    // a third player can't overwrite the card that was just written
+    const third = d.ids().find((p) => p !== cur && p !== other)!;
+    d.noop(third, { type: 'custom', text: 'یک جرأت دیگر که نباید جایگزین شود' });
+    d.act(third, { type: 'done', ok: true });
     expect((d.state as TDState).author).toBeNull();
   });
 });

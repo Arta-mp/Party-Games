@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { translate } from '@/i18n';
 import type { AnyGameModule } from '@/core/engine/types';
 import { useIdentity } from '@/core/identity/store';
 import { ClientSession, transportLink, type ClientState, type Promotion } from '@/core/lobby/client';
@@ -41,7 +42,7 @@ let myHello: Hello | null = null;
 
 function hello(): Hello {
   const id = useIdentity.getState();
-  return { name: id.name ?? 'مهمان', deviceId: id.deviceId };
+  return { name: id.name ?? translate(useSettings.getState().lang, 'common.guest'), deviceId: id.deviceId };
 }
 
 export const useOnline = create<OnlineStore>((set, get) => {

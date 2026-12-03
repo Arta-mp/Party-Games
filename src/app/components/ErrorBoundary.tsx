@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<
         <div className="flex gap-2">
           <button
             type="button"
-            className="bg-accent text-accent-ink pressable h-12 rounded-2xl px-5 font-bold"
+            className="bg-brand text-brand-ink pressable h-12 rounded-[14px] px-5 font-semibold"
             onClick={() => history.back()}
           >
             {t('common.back')}

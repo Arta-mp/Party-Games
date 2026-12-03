@@ -6,6 +6,7 @@ import { Badge, Button, Card, Notice, PlayerChip, PlayerPicker, Stepper, Toggle,
 import { PackPicker } from '@/custom/PackPicker';
 import type { MLAction, MLConfig, MLView } from './mostlikely';
 import { TotalsTable, VoteBars } from './shared-ui';
+import { IconForward } from '@/ui/icons';
 
 export function MostLikelySetup({ config, onChange }: SetupProps<MLConfig>) {
   const t = useT();
@@ -105,7 +106,7 @@ export function MostLikelyPlay({ view, dispatch, me, isHost }: PlayProps<MLView,
         <Card className="flex flex-col gap-1 text-sm" data-testid="voters">
           {Object.entries(view.voters).map(([voter, target]) => (
             <span key={voter}>
-              {name(voter)} → <b>{name(target)}</b>
+              {name(voter)} <IconForward size={14} className="text-muted inline" /> <b>{name(target)}</b>
             </span>
           ))}
         </Card>

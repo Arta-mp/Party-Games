@@ -11,8 +11,12 @@ import type { RoomLink, Unsubscribe } from './transport';
  * direct link exists, it is used instead).
  *
  * Relayed messages are end-to-end encrypted per pair of phones (ECDH P-256 → AES-GCM), so neither the
- * public broker nor anyone else who knows the room code can read anyone's secret views. Messages over a
- * direct link are unchanged (compatible with older app versions).
+ * public broker nor anyone else who knows the room code can read anyone's secret views. Presence beacons
+ * are not signed, so each peer's public key is pinned on first sight: a different key for the same peer
+ * is only accepted once the pinned one has been silent for EXPIRE_MS (the phone really went away).
+ * Otherwise anyone with the room code could announce their own key under another player's id and have
+ * that player's private view encrypted to them, or send actions in their name. Messages over a direct
+ * link are unchanged (compatible with older app versions).
  */
 export interface Bus {
   subscribe(topic: string, handler: (topic: string, payload: string) => void): Unsubscribe;
@@ -55,6 +59,8 @@ interface Peer {
   p2p: boolean;
   key: string | null;
   lastSeen: number;
+  /** last time the pinned `key` itself was heard (a "bye" doesn't reset it, so it can't be forged away) */
+  keySeen: number;
   joined: boolean;
   aes: Promise<CryptoKey> | null;
   aesFor: string | null;
@@ -89,6 +95,7 @@ export async function withRelayFallback(
         p2p: false,
         key: null,
         lastSeen: 0,
+        keySeen: 0,
         joined: false,
         aes: null,
         aesFor: null,
@@ -100,6 +107,8 @@ export async function withRelayFallback(
     return p;
   };
   const relayUp = (p: Peer) => !!p.key && now() - p.lastSeen < EXPIRE_MS;
+  /** may `k` be this peer's key? the pinned one, or any key once the pinned one has gone quiet */
+  const keyOk = (p: Peer, k: string) => !p.key || p.key === k || now() - p.keySeen >= EXPIRE_MS;
   const isUp = (p: Peer) => p.p2p || relayUp(p);
   const sync = (id: string) => {
     const p = peers.get(id);
@@ -174,9 +183,11 @@ export async function withRelayFallback(
     }
     if (msg.t !== 'p' || typeof msg.k !== 'string') return;
     const p = peer(msg.id);
+    if (!keyOk(p, msg.k)) return; // someone else announcing a key for this peer: ignored
     const isNew = !relayUp(p);
     p.key = msg.k;
     p.lastSeen = now();
+    p.keySeen = now();
     sync(msg.id);
     // someone new: answer right away instead of making them wait for our next beacon
     if (isNew) beacon();
@@ -195,6 +206,7 @@ export async function withRelayFallback(
     seen.set(tag, now());
     if (seen.size > 2000) for (const [k, t] of seen) if (now() - t > 60_000) seen.delete(k);
     const p = peer(env.f);
+    if (typeof env.k !== 'string' || !keyOk(p, env.k)) return; // not this peer's key: not from them
     p.in = p.in
       .then(async () => {
         const plain = await crypto.subtle.decrypt(
@@ -206,6 +218,7 @@ export async function withRelayFallback(
         // a message proves the sender is here (and gives us their key)
         p.key = env.k;
         p.lastSeen = now();
+        p.keySeen = now();
         sync(env.f);
         const data = JSON.parse(new TextDecoder().decode(plain)) as unknown;
         dataCbs.forEach((cb) => cb(data, env.f));
