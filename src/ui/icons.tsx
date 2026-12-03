@@ -2,7 +2,8 @@ import type { ReactNode, SVGProps } from 'react';
 import { cn } from './cn';
 
 /**
- * One consistent icon family for the app chrome (24px grid, 2px rounded strokes, outline style).
+ * One consistent icon family for the app chrome, drawn like SF Symbols at the "medium" weight: a 24px
+ * grid, 2.1px rounded strokes, generous rounded corners and optically centred glyphs.
  * The app uses no emoji: every symbol (games, roles, status, actions) is one of these line icons.
  * Icons are decorative by default (aria-hidden) — the control around them carries the label.
  */
@@ -17,7 +18,7 @@ function make(name: string, body: ReactNode, opts: { flip?: boolean } = {}) {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.75}
+        strokeWidth={2.1}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden={label ? undefined : true}
@@ -35,25 +36,25 @@ function make(name: string, body: ReactNode, opts: { flip?: boolean } = {}) {
 }
 
 // arrows point "forward" in reading direction; flip ones that must mirror in RTL
-export const IconBack = make('Back', <path d="m15 18-6-6 6-6" />, { flip: true });
-export const IconForward = make('Forward', <path d="m9 18 6-6-6-6" />, { flip: true });
-export const IconChevronDown = make('ChevronDown', <path d="m6 9 6 6 6-6" />);
+export const IconBack = make('Back', <path d="M14.5 4.5 7 12l7.5 7.5" />, { flip: true });
+export const IconForward = make('Forward', <path d="M9.5 4.5 17 12l-7.5 7.5" />, { flip: true });
+export const IconChevronDown = make('ChevronDown', <path d="M5 9l7 7 7-7" />);
 export const IconClose = make(
   'Close',
   <>
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
+    <path d="M17.5 6.5l-11 11" />
+    <path d="M6.5 6.5l11 11" />
   </>,
 );
 export const IconPlus = make(
   'Plus',
   <>
-    <path d="M5 12h14" />
-    <path d="M12 5v14" />
+    <path d="M4.5 12h15" />
+    <path d="M12 4.5v15" />
   </>,
 );
-export const IconMinus = make('Minus', <path d="M5 12h14" />);
-export const IconCheck = make('Check', <path d="M20 6 9 17l-5-5" />);
+export const IconMinus = make('Minus', <path d="M4.5 12h15" />);
+export const IconCheck = make('Check', <path d="M4.5 12.5l5 5L19.5 7" />);
 export const IconSettings = make(
   'Settings',
   <>
@@ -115,11 +116,14 @@ export const IconKey = make(
     <path d="m15.5 7.5 3 3L22 7l-3-3" />
   </>,
 );
+// a modern phone: a tall rounded body, a Dynamic-Island pill at the top and side buttons
 export const IconPhone = make(
   'Phone',
   <>
-    <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
-    <path d="M12 18h.01" />
+    <rect width="12.5" height="20" x="5.75" y="2" rx="3.25" />
+    <path d="M10.25 4.75h3.5" strokeWidth={2.4} />
+    <path d="M18.25 7.5v2.5" strokeWidth={1.6} />
+    <path d="M5.75 6.75v1.5M5.75 9.5v1.5" strokeWidth={1.6} />
   </>,
 );
 export const IconPencil = make(

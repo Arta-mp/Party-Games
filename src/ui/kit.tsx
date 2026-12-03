@@ -14,6 +14,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { avatarColor, initials } from '@/core/identity/identity';
 import { useNum, useT } from '@/i18n';
 import { cn } from './cn';
@@ -41,12 +42,12 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         // UIKit .borderedProminent: the screen's tint, filled
-        primary: 'bg-accent text-accent-ink',
+        primary: 'bg-brand text-brand-ink',
         // UIKit .bordered: gray system fill with a tinted label
-        secondary: 'bg-fill text-accent',
+        secondary: 'bg-fill text-brand',
         // UIKit .plain: just the tinted label
-        ghost: 'text-accent hover:bg-fill',
-        outline: 'border border-accent/50 text-accent',
+        ghost: 'text-brand hover:bg-fill',
+        outline: 'border border-brand/50 text-brand',
         danger: 'bg-danger text-white',
         success: 'bg-success text-white',
       },
@@ -74,10 +75,10 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   };
 
 const SPINNER_TONE: Record<string, string> = {
-  primary: 'text-accent-ink',
-  secondary: 'text-accent',
-  ghost: 'text-accent',
-  outline: 'text-accent',
+  primary: 'text-brand-ink',
+  secondary: 'text-brand',
+  ghost: 'text-brand',
+  outline: 'text-brand',
   danger: 'text-white',
   success: 'text-white',
 };
@@ -231,7 +232,7 @@ export function PlayerChip({
         'surface flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 py-2 text-start [--sep-inset:64px]',
         onClick && 'pressable hover:bg-surface-2',
         muted && 'opacity-45',
-        selected && 'border-accent/70 bg-accent/10',
+        selected && 'bg-brand/12',
         className,
       )}
     >
@@ -342,7 +343,7 @@ export function Screen({
                   onClick={onBack}
                   aria-label={t('common.back')}
                   title={t('common.back')}
-                  className="text-accent flex h-12 min-w-12 items-center justify-center rounded-xl active:opacity-50"
+                  className="text-brand flex h-12 min-w-12 items-center justify-center rounded-xl active:opacity-50"
                 >
                   <IconBack size={26} />
                 </button>
@@ -426,7 +427,7 @@ export function ListRow({
         <span
           className={cn(
             'grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white',
-            danger ? 'bg-danger' : 'bg-accent text-accent-ink',
+            danger ? 'bg-danger' : 'bg-brand text-brand-ink',
           )}
         >
           <Icon size={18} />
@@ -557,7 +558,7 @@ export const TextField = forwardRef<
         ref={ref}
         id={fid}
         className={cn(
-          'bg-surface placeholder:text-muted focus:border-accent h-13 w-full min-w-0 rounded-[var(--radius-card)] border border-transparent px-4 text-[17px] transition-colors duration-150 outline-none disabled:opacity-50',
+          'bg-surface placeholder:text-muted focus:border-brand h-13 w-full min-w-0 rounded-[var(--radius-card)] border border-transparent px-4 text-[17px] transition-colors duration-150 outline-none disabled:opacity-50',
           className,
         )}
         {...props}
@@ -646,7 +647,7 @@ export function Stepper({
   };
   const dec = useHoldRepeat(move(-1));
   const inc = useHoldRepeat(move(1));
-  const stepBtn = 'bg-fill text-accent size-12 touch-none rounded-full';
+  const stepBtn = 'bg-fill text-brand size-12 touch-none rounded-full';
   return (
     <div className="bg-surface flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-card)] p-1 ps-4">
       <span className="flex min-w-0 flex-col">
@@ -789,7 +790,7 @@ export function Chip({
       data-testid={testId}
       className={cn(
         'pressable inline-flex h-12 items-center gap-2 rounded-full px-4 text-[15px] font-medium',
-        on ? 'bg-accent text-accent-ink' : 'bg-fill text-text',
+        on ? 'bg-brand text-brand-ink' : 'bg-fill text-text',
         className,
       )}
     >
@@ -1005,7 +1006,7 @@ export function Handoff({ name, onReady, reason }: { name: string; onReady: () =
   return (
     <div className="animate-pop flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
       <span className="text-muted text-sm">{t('pp.giveTo')}</span>
-      <span className="ring-accent/50 rounded-full ring-2 ring-offset-4 ring-offset-[var(--bg)]">
+      <span className="ring-brand/50 rounded-full ring-2 ring-offset-4 ring-offset-[var(--bg)]">
         <Avatar name={name} size={112} />
       </span>
       <h2 className="font-display text-4xl" data-testid="handoff-name">
@@ -1044,7 +1045,7 @@ export function PlayerPicker({
           muted={disabled?.(p.id)}
           onClick={disabled?.(p.id) ? undefined : () => onChange(p.id)}
           badges={badge?.(p.id)}
-          trailing={value === p.id ? <IconCheck size={20} className="text-accent" /> : undefined}
+          trailing={value === p.id ? <IconCheck size={20} className="text-brand" /> : undefined}
         />
       ))}
     </div>
@@ -1052,6 +1053,12 @@ export function PlayerPicker({
 }
 
 // ------------------------------------------------------------------ Confetti (end of round)
+/**
+ * A short burst of confetti over the whole screen. Rendered into <body> through a portal: inside an
+ * animated (transformed) screen a `position: fixed` layer is positioned against that ancestor instead
+ * of the viewport, and on iPhone the pieces landed in the middle of the page and stayed there on top of
+ * the content. Each piece also fades out as it falls, and the layer removes itself when they're done.
+ */
 export function Confetti({ active }: { active: boolean }) {
   const [pieces] = useState(() =>
     Array.from({ length: 36 }, (_, i) => ({
@@ -1059,11 +1066,18 @@ export function Confetti({ active }: { active: boolean }) {
       dx: (Math.random() - 0.5) * 40,
       delay: Math.random() * 0.4,
       dur: 1.6 + Math.random() * 1.2,
-      color: ['#f0b654', '#ec78a4', '#82a8f0', '#48c4aa', '#ee9648'][i % 5],
+      color: ['#ffd60a', '#ff375f', '#0a84ff', '#30d158', '#ff9f0a'][i % 5],
     })),
   );
-  if (!active) return null;
-  return (
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    setDone(false);
+    const id = setTimeout(() => setDone(true), 3400);
+    return () => clearTimeout(id);
+  }, [active]);
+  if (!active || done || prefersReducedMotion() || typeof document === 'undefined') return null;
+  return createPortal(
     <div aria-hidden className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
       {pieces.map((p, i) => (
         <span
@@ -1072,12 +1086,13 @@ export function Confetti({ active }: { active: boolean }) {
           style={{
             left: `${p.left}%`,
             background: p.color,
-            animation: `pg-fall ${p.dur}s ${p.delay}s ease-in forwards`,
+            animation: `pg-fall ${p.dur}s ${p.delay}s ease-in both`,
             ['--dx' as string]: `${p.dx}vw`,
           }}
         />
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

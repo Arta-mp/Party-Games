@@ -139,8 +139,35 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
   const [spinning, setSpinning] = useState(false);
   const seen = useRef(spinId);
   const lastTick = useRef(-1);
+  const bottle = useRef<HTMLDivElement>(null);
   const notify = useRef(onSpinning);
   notify.current = onSpinning;
+
+  // The spin itself runs as a hardware-accelerated transform animation (compositor thread, so it stays
+  // smooth even when the page is busy). The tick sound only *reads* the bottle's on-screen angle once
+  // per frame, instead of driving the animation from JavaScript.
+  useEffect(() => {
+    if (!spinning) return;
+    let raf = 0;
+    const loop = () => {
+      const el = bottle.current;
+      if (el) {
+        const m = getComputedStyle(el).transform;
+        const parts = m.startsWith('matrix(') ? m.slice(7, -1).split(',').map(Number) : null;
+        if (parts && parts.length >= 2) {
+          const deg = (Math.atan2(parts[1]!, parts[0]!) * 180) / Math.PI;
+          const at = Math.floor(((((deg + sector / 2) % 360) + 360) % 360) / sector);
+          if (at !== lastTick.current) {
+            lastTick.current = at;
+            play('tick');
+          }
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [spinning, sector]);
 
   useEffect(() => {
     if (spinId === seen.current || !current) return;
@@ -202,21 +229,14 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
         })}
         {/* the bottle */}
         <m.div
+          ref={bottle}
           // only the bottle's own box turns (a rotating full-size layer would poke out of the screen
           // at its corners and make the page scroll sideways)
-          className="absolute inset-x-0 top-[28%] mx-auto flex h-[44%] w-[16%] justify-center"
+          className="absolute inset-x-0 top-[28%] mx-auto flex h-[44%] w-[16%] justify-center will-change-transform"
           initial={false}
-          animate={{ rotate: rotation }}
+          // a full transform string: motion hands it to the browser's own (GPU) animation engine
+          animate={{ transform: `rotate(${rotation}deg)` }}
           transition={spinning ? { duration: SPIN_MS / 1000, ease: [0.12, 0.8, 0.18, 1] } : { duration: 0 }}
-          onUpdate={(v) => {
-            if (!spinning) return;
-            const deg = Number(v.rotate ?? 0);
-            const at = Math.floor(((((deg + sector / 2) % 360) + 360) % 360) / sector);
-            if (at !== lastTick.current) {
-              lastTick.current = at;
-              play('tick');
-            }
-          }}
           onAnimationComplete={() => {
             if (!spinning) return;
             setSpinning(false);

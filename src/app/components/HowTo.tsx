@@ -26,7 +26,7 @@ export function HowTo({ gameId, open, onClose }: { gameId: string; open: boolean
         <ol className="stagger relative flex flex-col gap-3" data-testid="howto">
           {[1, 2, 3].map((i) => (
             <li key={i} className="surface flex gap-3 rounded-2xl p-3.5">
-              <span className="bg-accent text-accent-ink grid size-9 shrink-0 place-items-center rounded-xl text-lg font-black">
+              <span className="bg-fill text-brand grid size-8 shrink-0 place-items-center rounded-full text-[15px] font-semibold">
                 {num(i)}
               </span>
               <p className="leading-7">{t(`game.${gameId}.how${i}`)}</p>

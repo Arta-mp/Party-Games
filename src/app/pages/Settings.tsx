@@ -64,7 +64,7 @@ export function SettingsPage() {
               data-testid={`theme-${id}`}
               className={cn(
                 'pressable flex min-h-12 flex-col items-stretch gap-1.5 rounded-[var(--radius-card)] border-2 p-1.5 text-[13px]',
-                on ? 'border-accent bg-surface' : 'bg-surface border-transparent',
+                on ? 'border-brand bg-surface' : 'bg-surface border-transparent',
               )}
             >
               <span

@@ -3,38 +3,39 @@ import type { GameResult, Player, PlayerId } from '@/core/engine/types';
 import { sessionAwards, type LobbyState } from '@/core/lobby/lobby';
 import { useNum, useT, useTm } from '@/i18n';
 import { play } from '@/lib/fx';
-import { IconSparkles, IconTrophy, IconUsers } from '@/ui/icons';
+import { IconTrophy, IconUsers } from '@/ui/icons';
 import { AnimatedNumber, Avatar, Badge, Bar, Card, Confetti, SectionTitle } from '@/ui/kit';
 import { cn } from '@/ui/cn';
 
-const MEDAL = ['bg-brand text-brand-ink', 'bg-[#c9cbd6] text-black', 'bg-[#d39a6a] text-black'];
+/** gold, silver, bronze */
+const MEDAL = ['bg-[#ffd60a] text-black', 'bg-[#c7c7cc] text-black', 'bg-[#d0965c] text-black'];
 
 export function Scoreboard({ players, scores }: { players: Player[]; scores: Record<PlayerId, number> }) {
   const num = useNum();
   const rows = [...players].sort((a, b) => (scores[b.id] ?? 0) - (scores[a.id] ?? 0));
   const top = Math.max(1, ...rows.map((p) => scores[p.id] ?? 0));
   return (
-    <Card className="stagger flex flex-col gap-2.5" data-testid="scoreboard">
+    <Card className="stagger flex flex-col gap-3" data-testid="scoreboard">
       {rows.map((p, i) => {
         const v = scores[p.id] ?? 0;
         return (
           <div key={p.id} className="flex items-center gap-3">
             <span
               className={cn(
-                'tabular grid size-7 shrink-0 place-items-center rounded-lg text-xs font-black',
-                v > 0 && i < 3 ? MEDAL[i] : 'bg-surface-2 text-muted',
+                'tabular grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold',
+                v > 0 && i < 3 ? MEDAL[i] : 'bg-fill text-muted',
               )}
             >
               {num(i + 1)}
             </span>
             <Avatar name={p.name} size={32} />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="truncate leading-5 font-bold">{p.name}</span>
-              <span className="bg-surface-2 h-1.5 overflow-hidden rounded-full">
-                <Bar fraction={v / top} delay={0.1 + i * 0.05} className="bg-accent" />
+              <span className="truncate text-[17px] leading-5">{p.name}</span>
+              <span className="bg-fill h-1.5 overflow-hidden rounded-full">
+                <Bar fraction={v / top} delay={0.1 + i * 0.05} className="bg-brand" />
               </span>
             </span>
-            <span className="text-accent min-w-8 text-end text-lg font-black">
+            <span className="text-brand min-w-8 text-end text-[20px] font-semibold">
               <AnimatedNumber value={v} />
             </span>
           </div>
@@ -56,18 +57,21 @@ export function Awards({
   const awards = sessionAwards({ ...(session as LobbyState), players: players as LobbyState['players'] });
   if (awards.length === 0) return null;
   return (
-    <div className="stagger grid grid-cols-2 gap-2" data-testid="awards">
+    <div className="ios-group flex flex-col" data-testid="awards">
       {awards.map((a) => {
         const p = players.find((x) => x.id === a.playerId);
         return (
-          <Card key={a.key} className="flex flex-col items-center gap-1.5 p-3 text-center">
-            <span className="text-muted flex items-center gap-1 text-xs font-bold">
-              <IconSparkles size={12} className="text-brand" /> {t(a.key)}
+          <div key={a.key} className="flex min-h-14 items-center gap-3 px-4 py-2 [--sep-inset:58px]">
+            <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-[#ffd60a] text-black">
+              <IconTrophy size={18} />
             </span>
-            {p && <Avatar name={p.name} size={40} />}
-            <b className="w-full truncate">{p?.name}</b>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-muted text-[13px] leading-5">{t(a.key)}</span>
+              <span className="truncate text-[17px]">{p?.name}</span>
+            </span>
+            {p && <Avatar name={p.name} size={32} />}
             <Badge className="tabular">{num(a.value)}</Badge>
-          </Card>
+          </div>
         );
       })}
     </div>
@@ -99,14 +103,9 @@ export function ResultsView({
       <Confetti active={won} />
       <Card className="animate-pop relative flex flex-col items-center gap-3 overflow-hidden py-7 text-center">
         <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-24 h-48 rounded-full opacity-60 blur-3xl"
-          style={{ background: 'rgb(var(--accent-rgb) / 35%)' }}
-        />
-        <span
           className={cn(
-            'relative grid size-20 place-items-center rounded-3xl',
-            won ? 'bg-accent/12 text-accent' : 'bg-surface-2 text-muted',
+            'relative grid size-20 place-items-center rounded-full',
+            won ? 'bg-[#ffd60a] text-black' : 'bg-fill text-muted',
           )}
         >
           {won ? <IconTrophy size={36} /> : <IconUsers size={36} />}
@@ -120,8 +119,8 @@ export function ResultsView({
           </p>
         ))}
         {result.secret && (
-          <p className="border-hairline bg-surface-2 relative rounded-2xl border px-4 py-2">
-            {t('results.secret')} <b className="text-accent">{result.secret}</b>
+          <p className="bg-fill relative rounded-[var(--radius-card)] px-4 py-2">
+            {t('results.secret')} <b className="text-brand">{result.secret}</b>
           </p>
         )}
         {winners.length > 0 && (
@@ -134,12 +133,7 @@ export function ResultsView({
           </div>
         )}
         {me && (
-          <Badge
-            className={cn(
-              'relative text-sm',
-              won ? 'border-success/40 bg-success/15 text-text' : 'text-text',
-            )}
-          >
+          <Badge className={cn('relative text-sm', won ? 'bg-success/20 text-text' : 'text-text')}>
             {won ? t('results.youWon') : t('results.youLost')}
           </Badge>
         )}
@@ -154,9 +148,7 @@ export function ResultsView({
                 <span className="min-w-0 flex-1 truncate font-semibold">{name(r.playerId)}</span>
                 <span className="text-sm font-bold">{r.label.replace(/\d+/g, (d) => num(Number(d)))}</span>
                 {result.scores[r.playerId] ? (
-                  <Badge className="border-accent/30 bg-accent/15 text-text tabular">
-                    +{num(result.scores[r.playerId]!)}
-                  </Badge>
+                  <Badge className="bg-brand/20 text-text tabular">+{num(result.scores[r.playerId]!)}</Badge>
                 ) : null}
               </div>
             ))}

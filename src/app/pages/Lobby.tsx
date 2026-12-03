@@ -329,7 +329,6 @@ export function LobbyPage() {
 
   return (
     <Screen
-      family={family}
       title={t('lobby.title')}
       onBack={leave}
       footer={
@@ -387,7 +386,7 @@ export function LobbyPage() {
         <button
           type="button"
           onClick={copyCode}
-          className="pressable ltr text-accent rounded-2xl px-3 text-5xl font-black tracking-[0.3em]"
+          className="pressable ltr text-brand rounded-[14px] px-3 text-5xl font-bold tracking-[0.3em]"
           aria-label={t('lobby.copyCode')}
           data-testid="lobby-code"
         >
@@ -511,7 +510,7 @@ export function LobbyPage() {
         </div>
       ) : (
         <Card className="text-muted flex flex-col items-center gap-2 py-6 text-center">
-          <IconGamepad size={32} className="text-accent" />
+          <IconGamepad size={32} className="text-brand" />
           {isHost ? t('lobby.pickHint') : t('lobby.hostPicking')}
         </Card>
       )}

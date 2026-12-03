@@ -71,8 +71,8 @@ export function LocalStage() {
   if (privateFor) {
     return (
       <div className="animate-page flex flex-col gap-3" data-testid="private-view">
-        <div className="border-accent/30 bg-accent/10 flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-bold">
-          <IconEye size={18} className="text-accent" />
+        <div className="bg-surface flex items-center gap-2 rounded-[var(--radius-card)] px-4 py-3 text-[15px] font-semibold">
+          <IconEye size={18} className="text-brand" />
           {t('pp.onlyYou', { name: name(privateFor) })}
         </div>
         <Play

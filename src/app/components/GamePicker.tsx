@@ -33,7 +33,7 @@ export function GameCard({
       aria-pressed={selected}
       className={cn(
         'surface pressable group flex min-h-18 w-full items-center gap-3 rounded-[var(--radius-card)] px-4 py-3 text-start disabled:opacity-40',
-        selected && 'border-accent/70 bg-accent/10',
+        selected && 'bg-brand/12',
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
