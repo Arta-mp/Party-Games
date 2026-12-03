@@ -690,6 +690,12 @@ export const fa = {
   // ---------------------------------------------------------------- team board
   'cw.cfg.turn': 'زمان حدس هر نوبت',
   'cw.red': 'قرمز',
+  'cw.reveal.red': 'قرمز',
+  'cw.reveal.blue': 'آبی',
+  'cw.reveal.redCaptain': 'قرمز · سرگروه',
+  'cw.reveal.blueCaptain': 'آبی · سرگروه',
+  'wg.revealTeam': 'تیم {team} · {n}',
+  'common.guest': 'مهمان',
   'cw.blue': 'آبی',
   'cw.left': '{n} مانده',
   'cw.youAre': 'تو در تیم {team} هستی ({role})',

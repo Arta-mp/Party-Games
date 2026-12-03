@@ -49,7 +49,8 @@ export interface GameResult {
   /** score deltas for the session scoreboard */
   scores: Record<PlayerId, number>;
   /** public reveal after the round (roles, words, ...) */
-  reveal?: { playerId: PlayerId; label: string }[];
+  /** `label` is a message key (role / team names, translated in the UI) or plain text such as a score */
+  reveal?: { playerId: PlayerId; label: string | Msg }[];
   /** extra free text shown in results (e.g. the secret word) */
   secret?: string;
   highlights?: Highlight[];

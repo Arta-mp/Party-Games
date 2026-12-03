@@ -147,10 +147,14 @@ export function ResultsView({
           <SectionTitle>{t('results.reveal')}</SectionTitle>
           <Card className="stagger flex flex-col gap-2.5">
             {result.reveal.map((r) => (
-              <div key={r.playerId + r.label} className="flex items-center gap-2.5">
+              <div key={r.playerId} className="flex items-center gap-2.5">
                 <Avatar name={name(r.playerId)} size={30} />
                 <span className="min-w-0 flex-1 truncate font-semibold">{name(r.playerId)}</span>
-                <span className="text-sm font-bold">{r.label.replace(/\d+/g, (d) => num(Number(d)))}</span>
+                <span className="text-sm font-bold">
+                  {(typeof r.label === 'string' ? r.label : tm(r.label)).replace(/\d+/g, (d) =>
+                    num(Number(d)),
+                  )}
+                </span>
                 {result.scores[r.playerId] ? (
                   <Badge className="bg-brand/20 text-text tabular">+{num(result.scores[r.playerId]!)}</Badge>
                 ) : null}

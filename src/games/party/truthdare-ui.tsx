@@ -175,6 +175,7 @@ function BottleWheel({ view, onSpinning }: { view: TDView; onSpinning: (on: bool
     if (prefersReducedMotion()) {
       setRotation(seat * sector);
       play('reveal');
+      notify.current(false);
       return;
     }
     setRotation((r) => landingAngle(r, seat, count, spinId));
@@ -264,8 +265,16 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
   const name = view.players.find((p) => p.id === view.current)?.name ?? '';
   const mine = view.local || me === view.current;
   const [custom, setCustom] = useState('');
-  // while the bottle turns, nobody's choice or card is shown yet (no spoilers)
-  const [spinning, setSpinning] = useState(false);
+  // While the bottle turns, nobody's choice or card is shown yet (no spoilers). Worked out during
+  // render from the spin id: a state set by the wheel's effect only lands a frame later, so a new card
+  // arriving over the network was painted for a moment before the spin hid it.
+  const latestSpin = useRef(view.spinId);
+  latestSpin.current = view.spinId;
+  const [landedSpin, setLandedSpin] = useState(view.spinId);
+  const spinning = view.spinId !== landedSpin;
+  const setSpinning = (on: boolean) => {
+    if (!on) setLandedSpin(latestSpin.current);
+  };
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
@@ -356,24 +365,30 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
               </Button>
             </form>
           )}
-          {(isHost || mine) && (
+          {/* online: others confirm the task was done (no points for yourself); the chosen player or the host may skip */}
+          {(view.local || (me && me !== view.current) || isHost || mine) && (
             <div className="grid grid-cols-2 gap-2">
-              <Button
-                size="lg"
-                variant="success"
-                onClick={() => (dispatch({ type: 'done', ok: true }), play('correct'))}
-                data-testid="td-done"
-              >
-                <IconCheck size={20} /> {t('td.did')}
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                onClick={() => dispatch({ type: 'done', ok: false })}
-                data-testid="td-skip"
-              >
-                {t('td.skip')}
-              </Button>
+              {(view.local || (me && me !== view.current)) && (
+                <Button
+                  size="lg"
+                  variant="success"
+                  onClick={() => (dispatch({ type: 'done', ok: true }), play('correct'))}
+                  data-testid="td-done"
+                >
+                  <IconCheck size={20} /> {t('td.did')}
+                </Button>
+              )}
+              {(isHost || mine) && (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className={view.local || (me && me !== view.current) ? undefined : 'col-span-2'}
+                  onClick={() => dispatch({ type: 'done', ok: false })}
+                  data-testid="td-skip"
+                >
+                  {t('td.skip')}
+                </Button>
+              )}
             </div>
           )}
         </>

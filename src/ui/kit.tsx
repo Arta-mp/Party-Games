@@ -1117,19 +1117,25 @@ export function Empty({ children }: { children: ReactNode }) {
 export function AnimatedNumber({ value, className }: { value: number; className?: string }) {
   const num = useNum();
   const [shown, setShown] = useState(value);
-  const from = useRef(value);
+  // the number currently on screen: a new value mid-count continues from here (counting from the old
+  // target made it jump backwards, e.g. a pot at 40 of 0→100 jumping to 100 before counting to 160)
+  const onScreen = useRef(value);
   useEffect(() => {
-    const start = from.current;
-    from.current = value;
+    const start = onScreen.current;
     if (start === value) return;
-    if (prefersReducedMotion() || Math.abs(value - start) < 2) return setShown(value);
+    if (prefersReducedMotion() || Math.abs(value - start) < 2) {
+      onScreen.current = value;
+      return setShown(value);
+    }
     const t0 = performance.now();
     const dur = 420;
     let raf = 0;
     const step = (t: number) => {
       const p = Math.min(1, (t - t0) / dur);
       const eased = 1 - Math.pow(1 - p, 3);
-      setShown(Math.round(start + (value - start) * eased));
+      const v = Math.round(start + (value - start) * eased);
+      onScreen.current = v;
+      setShown(v);
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
