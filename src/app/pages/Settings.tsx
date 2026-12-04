@@ -1,16 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useIdentity } from '@/core/identity/store';
 import { useT } from '@/i18n';
-import {
-  IconCheck,
-  IconForward,
-  IconGithub,
-  IconGraduation,
-  IconInfo,
-  IconMoon,
-  IconVolume,
-  IconWifi,
-} from '@/ui/icons';
+import { IconCheck, IconForward, IconGithub, IconGraduation } from '@/ui/icons';
 import {
   Avatar,
   Button,
@@ -44,9 +35,7 @@ export function SettingsPage() {
         </Button>
       </Card>
 
-      <SectionTitle>
-        <IconMoon size={16} /> {t('settings.look')}
-      </SectionTitle>
+      <SectionTitle>{t('settings.look')}</SectionTitle>
       <span className="text-muted -mb-1 text-sm font-bold" id="theme-label">
         {t('settings.theme')}
       </span>
@@ -99,9 +88,7 @@ export function SettingsPage() {
         ]}
       />
 
-      <SectionTitle>
-        <IconVolume size={16} /> {t('settings.feedback')}
-      </SectionTitle>
+      <SectionTitle>{t('settings.feedback')}</SectionTitle>
       <Group>
         <Toggle label={t('settings.sound')} checked={s.sound} onChange={(sound) => s.set({ sound })} />
         <Toggle
@@ -111,9 +98,7 @@ export function SettingsPage() {
         />
       </Group>
 
-      <SectionTitle>
-        <IconWifi size={16} /> {t('settings.network')}
-      </SectionTitle>
+      <SectionTitle>{t('settings.network')}</SectionTitle>
       <p className="text-muted -mt-1 text-xs leading-6">{t('settings.networkHint')}</p>
       <Segmented<TransportKind>
         value={s.transport}
@@ -150,9 +135,7 @@ export function SettingsPage() {
         </div>
       </div>
 
-      <SectionTitle>
-        <IconInfo size={16} /> {t('settings.about')}
-      </SectionTitle>
+      <SectionTitle>{t('settings.about')}</SectionTitle>
       <Group>
         <ListRow
           icon={IconGraduation}

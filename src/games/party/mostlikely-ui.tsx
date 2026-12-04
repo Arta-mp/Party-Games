@@ -49,7 +49,7 @@ export function MostLikelyPlay({ view, dispatch, me, isHost }: PlayProps<MLView,
   const [pick, setPick] = useState<string | null>(null);
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '';
   const q = (
-    <Card className="border-accent/40 flex flex-col gap-2 py-6 text-center">
+    <Card className="flex flex-col gap-2 py-6 text-center">
       <Badge className="mx-auto">{t('ml.q', { n: view.index + 1, total: view.total })}</Badge>
       <p className="text-2xl leading-10 font-black" data-testid="question">
         {view.question}

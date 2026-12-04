@@ -63,7 +63,7 @@ export function Awards({
         return (
           <div key={a.key} className="flex min-h-14 items-center gap-3 px-4 py-2 [--sep-inset:58px]">
             <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-[#ffd60a] text-black">
-              <IconTrophy size={18} />
+              <IconTrophy size={18} weight="fill" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-muted text-[13px] leading-5">{t(a.key)}</span>

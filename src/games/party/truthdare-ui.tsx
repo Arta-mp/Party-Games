@@ -311,7 +311,7 @@ export function TruthDarePlay({ view, dispatch, me, isHost, now }: PlayProps<TDV
         ))}
       {!spinning && view.phase === 'task' && (
         <>
-          <Card className="border-accent/50 py-6 text-center">
+          <Card className="py-6 text-center">
             <Badge className="mb-2">
               {view.kind === 'dare' ? <IconFlame size={16} /> : <IconMessage size={16} />}{' '}
               {view.kind === 'dare' ? t('td.dare') : t('td.truth')}

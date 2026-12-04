@@ -37,10 +37,10 @@ export function GameCard({
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[17px] leading-6">{t(`game.${meta.id}.name`)}</span>
+        <span className="truncate text-[17px] leading-6">{t(`game.${meta.id}.name`)}</span>
         <span className="text-muted line-clamp-2 text-[13px] leading-5">{t(`game.${meta.id}.desc`)}</span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-2">
+      <span className="flex shrink-0 items-center gap-2">
         <Badge className="tabular">
           <IconUsers size={12} />
           {meta.maxPlayers >= 30
@@ -88,7 +88,7 @@ export function GamePicker({
               data-testid={`family-${f.id}`}
             >
               <span className="bg-accent text-accent-ink grid size-[30px] shrink-0 place-items-center rounded-[8px]">
-                <Icon size={18} />
+                <Icon size={18} weight="fill" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[17px] leading-6">{t(`family.${f.id}`)}</span>

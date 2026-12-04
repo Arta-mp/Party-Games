@@ -515,7 +515,7 @@ export function LobbyPage() {
         </Card>
       )}
       {isHost && (
-        <Button variant="outline" onClick={() => setPicker(true)} data-testid="pick-game">
+        <Button variant="secondary" onClick={() => setPicker(true)} data-testid="pick-game">
           <IconGamepad size={20} /> {gameMeta ? t('lobby.changeGame') : t('lobby.pickGame')}
         </Button>
       )}

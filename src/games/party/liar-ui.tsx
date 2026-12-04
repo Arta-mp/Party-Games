@@ -51,7 +51,7 @@ export function LiarPlay({ view, dispatch, me, isHost }: PlayProps<LiarView, Lia
   const [pick, setPick] = useState<number | null>(null);
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '';
   const q = (
-    <Card className="border-accent/40 flex flex-col gap-2 py-5 text-center">
+    <Card className="flex flex-col gap-2 py-5 text-center">
       <Badge className="mx-auto">{t('ml.q', { n: view.round + 1, total: view.total })}</Badge>
       <p className="text-xl leading-9 font-black" data-testid="liar-question">
         {view.question}
