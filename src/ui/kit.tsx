@@ -162,10 +162,14 @@ export function Notice({
   children: ReactNode;
 }) {
   const tones = {
+    // each tint is layered over the solid surface, so a notice stays readable over the translucent
+    // footer bar (page text used to show through a see-through tint)
     info: 'border-transparent bg-surface',
-    warn: 'border-brand/45 bg-brand/10',
-    danger: 'border-danger/45 bg-danger/10',
-    success: 'border-success/45 bg-success/10',
+    warn: 'border-brand/40 [background:linear-gradient(rgb(var(--brand-rgb)/.12),rgb(var(--brand-rgb)/.12)),var(--surface)]',
+    danger:
+      'border-danger/40 [background:linear-gradient(rgb(var(--danger-rgb)/.12),rgb(var(--danger-rgb)/.12)),var(--surface)]',
+    success:
+      'border-success/40 [background:linear-gradient(rgb(var(--success-rgb)/.12),rgb(var(--success-rgb)/.12)),var(--surface)]',
   };
   const icons = { info: IconInfo, warn: IconAlert, danger: IconBan, success: IconCheck };
   const iconTone = {
@@ -411,7 +415,7 @@ export function ListRow({
   danger,
   testId,
 }: {
-  icon?: ComponentType<{ size?: number; className?: string }>;
+  icon?: ComponentType<{ size?: number; className?: string; weight?: 'fill' | 'bold' }>;
   label: ReactNode;
   hint?: ReactNode;
   trailing?: ReactNode;
@@ -430,7 +434,7 @@ export function ListRow({
             danger ? 'bg-danger' : 'bg-brand text-brand-ink',
           )}
         >
-          <Icon size={18} />
+          <Icon size={18} weight="fill" />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
@@ -827,7 +831,8 @@ export function Segmented<V extends string>({
             aria-checked={o.value === value}
             onClick={() => onChange(o.value)}
             className={cn(
-              'min-h-11 flex-1 rounded-[9px] px-2 text-[15px] transition-colors duration-150',
+              'min-h-11 min-w-0 flex-1 truncate rounded-[9px] px-1.5 whitespace-nowrap transition-colors duration-150',
+              options.length > 3 ? 'text-[13px]' : 'text-[15px]',
               o.value === value ? 'seg-on text-text font-semibold' : 'text-text',
             )}
           >
@@ -977,7 +982,7 @@ export function HoldReveal({
       >
         <span
           className={cn(
-            'carpet-field border-accent/35 absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border [-webkit-backface-visibility:hidden] [backface-visibility:hidden]',
+            'carpet-field border-hairline absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[var(--radius-card)] border [-webkit-backface-visibility:hidden] [backface-visibility:hidden]',
           )}
           // Safari ignores backface-visibility here: swap the sides when the card is edge-on
           style={{ opacity: open ? 0 : 1, transition: 'opacity 0s linear 125ms' }}
@@ -994,7 +999,7 @@ export function HoldReveal({
           {!compact && <span className="text-muted text-sm">{t('common.releaseToHide')}</span>}
         </span>
         <span
-          className="border-accent/60 bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border p-4 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
+          className="border-hairline bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border p-4 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
           style={{ opacity: open ? 1 : 0, transition: 'opacity 0s linear 125ms' }}
         >
           {open && children}

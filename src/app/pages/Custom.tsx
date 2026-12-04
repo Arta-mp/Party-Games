@@ -88,10 +88,7 @@ const emptyAbility = (): AbilityRoleInput => ({
 export function AbilityRoleCard({ role }: { role: AbilityRole }) {
   const t = useT();
   return (
-    <Card
-      className="border-accent/40 flex flex-col items-center gap-2 text-center"
-      data-testid="role-preview"
-    >
+    <Card className="flex flex-col items-center gap-2 text-center" data-testid="role-preview">
       <RoleMark
         name={role.nameFa}
         tone={role.team === 'mafia' ? 'danger' : role.team === 'citizens' ? 'success' : 'muted'}

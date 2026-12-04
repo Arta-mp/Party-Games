@@ -74,7 +74,7 @@ export function Home() {
             }
           }}
         >
-          <IconGlobe size={26} />
+          <IconGlobe size={26} weight="fill" />
           <span className="flex flex-1 flex-col gap-1 leading-tight">
             <span className="text-[17px]">{t('home.create')}</span>
             <span className="text-[13px] font-normal opacity-80">{t('home.createHint')}</span>
@@ -86,34 +86,37 @@ export function Home() {
             <Notice tone="danger">{t('home.createFailed')}</Notice>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <ActionTile
-            icon={<IconKey size={20} />}
-            label={t('home.join')}
-            hint={t('home.joinHint')}
-            onClick={() => setJoinOpen(true)}
-            testId="open-join"
-          />
-          <ActionTile
-            icon={<IconPhone size={20} />}
-            label={t('home.local')}
-            hint={t('home.localHint')}
-            onClick={() => nav('/local')}
-            testId="pass-and-play"
-          />
-        </div>
       </section>
 
+      {/* the other ways in, as one grouped list (two big tiles were mostly empty space) */}
+      <Group>
+        <NavRow
+          onClick={() => setJoinOpen(true)}
+          testId="open-join"
+          icon={<IconKey size={18} weight="fill" />}
+          tint="bg-[#30d158] text-white"
+          label={t('home.join')}
+          hint={t('home.joinHint')}
+        />
+        <NavRow
+          onClick={() => nav('/local')}
+          testId="pass-and-play"
+          icon={<IconPhone size={18} weight="fill" />}
+          tint="bg-[#0a84ff] text-white"
+          label={t('home.local')}
+          hint={t('home.localHint')}
+        />
+      </Group>
       <Group>
         <NavRow
           to="/custom"
-          icon={<IconPencil size={18} />}
-          tint="bg-[#ff9f0a] text-black"
+          icon={<IconPencil size={18} weight="fill" />}
+          tint="bg-[#ff9f0a] text-white"
           label={t('home.custom')}
         />
         <NavRow
           to="/settings"
-          icon={<IconSettings size={18} />}
+          icon={<IconSettings size={18} weight="fill" />}
           tint="bg-[#8e8e93] text-white"
           label={t('settings.title')}
         />
@@ -126,7 +129,7 @@ export function Home() {
           <section key={f.id} data-family={f.id} className="mt-2 flex flex-col gap-2">
             <div className="flex items-center gap-3 px-1 pb-1">
               <span className="bg-accent text-accent-ink grid size-[30px] shrink-0 place-items-center rounded-[8px]">
-                <Icon size={18} />
+                <Icon size={18} weight="fill" />
               </span>
               <div className="min-w-0 flex-1">
                 <h3 className="text-[17px] leading-6 font-semibold">{t(`family.${f.id}`)}</h3>
@@ -181,44 +184,42 @@ export function Home() {
   );
 }
 
-/** an iOS Settings-style navigation row: tinted icon square, label, chevron */
-function NavRow({ to, icon, tint, label }: { to: string; icon: ReactNode; tint: string; label: string }) {
-  return (
-    <Link to={to} className="pressable flex min-h-13 items-center gap-3 px-4 text-[17px] [--sep-inset:58px]">
-      <span className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] ${tint}`}>{icon}</span>
-      <span className="flex-1">{label}</span>
-      <IconForward size={18} className="text-muted" />
-    </Link>
-  );
-}
-
-function ActionTile({
+/** an iOS Settings-style navigation row: a filled glyph on a tinted tile, label (+ hint), chevron */
+function NavRow({
+  to,
+  onClick,
   icon,
+  tint,
   label,
   hint,
-  onClick,
   testId,
 }: {
+  to?: string;
+  onClick?: () => void;
   icon: ReactNode;
+  tint: string;
   label: string;
-  hint: string;
-  onClick: () => void;
-  testId: string;
+  hint?: string;
+  testId?: string;
 }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-testid={testId}
-      className="surface pressable flex h-37 flex-col items-start justify-between gap-3 rounded-[var(--radius-card)] p-4 text-start"
-    >
-      <span className="bg-accent text-accent-ink grid size-[30px] place-items-center rounded-[8px]">
-        {icon}
+  const body = (
+    <>
+      <span className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] ${tint}`}>{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[17px] leading-6">{label}</span>
+        {hint && <span className="text-muted truncate text-[13px] leading-5">{hint}</span>}
       </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="text-[17px] font-semibold">{label}</span>
-        <span className="text-muted line-clamp-2 text-[13px] leading-5">{hint}</span>
-      </span>
+      <IconForward size={16} className="text-muted" />
+    </>
+  );
+  const cls = 'pressable flex min-h-13 w-full items-center gap-3 px-4 py-2 text-start [--sep-inset:58px]';
+  return to ? (
+    <Link to={to} className={cls} data-testid={testId}>
+      {body}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={cls} data-testid={testId}>
+      {body}
     </button>
   );
 }

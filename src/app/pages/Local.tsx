@@ -116,7 +116,6 @@ export function LocalSetup() {
         </div>
       }
     >
-      <Notice>{t('local.intro')}</Notice>
       <SectionTitle>{t('local.players', { n: num(names.length) })}</SectionTitle>
       <form
         className="flex items-start gap-2"
@@ -172,6 +171,8 @@ export function LocalSetup() {
           />
         ))}
       </div>
+      {/* iOS group footer: the one line of guidance, under what it's about (not a card above it) */}
+      <p className="text-muted -mt-2 ps-4 text-[13px] leading-5">{t('local.intro')}</p>
 
       <SectionTitle>{t('lobby.game')}</SectionTitle>
       {meta ? (
@@ -191,11 +192,11 @@ export function LocalSetup() {
         </div>
       ) : (
         <Card className="text-muted flex flex-col items-center gap-2 py-6 text-center">
-          <IconGamepad size={32} className="text-brand" />
+          <IconGamepad size={32} weight="fill" className="text-muted" />
           {t('lobby.pickHint')}
         </Card>
       )}
-      <Button variant="outline" onClick={() => setPicker(true)} data-testid="pick-game">
+      <Button variant="secondary" onClick={() => setPicker(true)} data-testid="pick-game">
         <IconGamepad size={20} /> {meta ? t('lobby.changeGame') : t('lobby.pickGame')}
       </Button>
       {local.session.round > 0 && (
