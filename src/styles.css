@@ -22,13 +22,13 @@
    to the solid colour. The build rewrites Tailwind's color-mix() output the same way (vite.config.ts).
 */
 :root {
-  /* شب: iOS dark, grouped */
-  --bg-rgb: 0 0 0;
-  --bg-2-rgb: 18 18 20;
-  --surface-rgb: 28 28 30;
-  --surface-2-rgb: 44 44 46;
-  --surface-3-rgb: 58 58 60;
-  --border-rgb: 56 56 58;
+  /* تیره: Sable Black, a soft deep black (not #000) with cards lifted one quiet step */
+  --bg-rgb: 12 12 14;
+  --bg-2-rgb: 17 17 20;
+  --surface-rgb: 24 24 27;
+  --surface-2-rgb: 37 37 41;
+  --surface-3-rgb: 51 51 56;
+  --border-rgb: 50 50 55;
   --text-rgb: 255 255 255;
   --muted-rgb: 152 152 159;
   --brand-rgb: 10 132 255;
@@ -78,14 +78,14 @@
   --success-rgb: 52 199 89;
 }
 
-/* سیاه مطلق: true black for OLED screens (saves battery) */
+/* سیاه مطلق: True Black for OLED screens (pixels off: saves battery); cards barely lift off it */
 :root[data-theme='amoled'] {
   --bg-rgb: 0 0 0;
-  --bg-2-rgb: 5 5 7;
-  --surface-rgb: 16 16 18;
-  --surface-2-rgb: 28 28 30;
-  --surface-3-rgb: 44 44 46;
-  --border-rgb: 44 44 46;
+  --bg-2-rgb: 4 4 5;
+  --surface-rgb: 13 13 15;
+  --surface-2-rgb: 24 24 27;
+  --surface-3-rgb: 38 38 42;
+  --border-rgb: 38 38 42;
   --hairline: rgb(84 84 88 / 0.5);
   --scrim: rgb(0 0 0 / 0.75);
 }
