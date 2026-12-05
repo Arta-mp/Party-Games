@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import { AnimatePresence, m } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import {
   forwardRef,
   useEffect,
@@ -822,7 +822,24 @@ export function Segmented<V extends string>({
   return (
     <div className="flex flex-col gap-1.5">
       {label && <span className="text-muted ps-4 text-[13px]">{label}</span>}
-      <div className="bg-fill flex gap-0.5 rounded-[11px] p-0.5" role="radiogroup" aria-label={label}>
+      <div
+        className="bg-fill relative grid rounded-[11px] p-0.5"
+        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+        role="radiogroup"
+        aria-label={label}
+      >
+        {/* one thumb that slides between segments, instead of each segment repainting its own fill */}
+        <span
+          aria-hidden
+          className="seg-on seg-thumb pointer-events-none absolute inset-y-0.5 start-0.5 rounded-[9px]"
+          style={{
+            width: `calc((100% - 4px) / ${options.length})`,
+            ['--seg-i' as string]: Math.max(
+              0,
+              options.findIndex((o) => o.value === value),
+            ),
+          }}
+        />
         {options.map((o) => (
           <button
             key={o.value}
@@ -831,9 +848,9 @@ export function Segmented<V extends string>({
             aria-checked={o.value === value}
             onClick={() => onChange(o.value)}
             className={cn(
-              'min-h-11 min-w-0 flex-1 truncate rounded-[9px] px-1.5 whitespace-nowrap transition-colors duration-150',
+              'relative min-h-11 min-w-0 truncate rounded-[9px] px-1.5 whitespace-nowrap transition-colors duration-150',
               options.length > 3 ? 'text-[13px]' : 'text-[15px]',
-              o.value === value ? 'seg-on text-text font-semibold' : 'text-text',
+              o.value === value ? 'text-text font-semibold' : 'text-text',
             )}
           >
             {o.label}
@@ -1010,22 +1027,84 @@ export function HoldReveal({
 }
 
 // ------------------------------------------------------------------ Pass & play hand-off
+/**
+ * The phone changes hands: the moment every pass & play turn goes through, so it gets the app's one
+ * authored entrance. The avatar arrives on a soft spring, a single ring goes out from it (it's your
+ * turn), then the name and the button follow a beat apart. Re-keyed per player, so each hand-off plays.
+ */
 export function Handoff({ name, onReady, reason }: { name: string; onReady: () => void; reason?: string }) {
   const t = useT();
   return (
-    <div className="animate-pop flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
-      <span className="text-muted text-sm">{t('pp.giveTo')}</span>
-      <span className="ring-brand/50 rounded-full ring-2 ring-offset-4 ring-offset-[var(--bg)]">
-        <Avatar name={name} size={112} />
+    <div key={name} className="flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
+      <span className="handoff-lead text-muted text-sm">{t('pp.giveTo')}</span>
+      <span className="relative grid place-items-center">
+        <span aria-hidden className="handoff-ring absolute inset-0 rounded-full" />
+        <span className="handoff-avatar ring-brand/50 rounded-full ring-2 ring-offset-4 ring-offset-[var(--bg)]">
+          <Avatar name={name} size={112} />
+        </span>
       </span>
-      <h2 className="font-display text-4xl" data-testid="handoff-name">
+      <h2 className="handoff-name font-display text-4xl" data-testid="handoff-name">
         {name}
       </h2>
       {reason && <p className="text-muted max-w-xs">{reason}</p>}
-      <Button size="xl" block onClick={onReady} data-testid="handoff-ready">
-        {t('pp.iAm', { name })}
-      </Button>
+      <div className="handoff-action w-full">
+        <Button size="xl" block onClick={onReady} data-testid="handoff-ready">
+          {t('pp.iAm', { name })}
+        </Button>
+      </div>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ disclosure + list motion
+/** content that opens and closes in place: height and opacity, quicker out than in */
+export function Collapse({
+  open,
+  children,
+  className,
+}: {
+  open: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  // reduced motion: it simply appears (an opacity fade here flickered at its end in Safari)
+  const reduce = useReducedMotion();
+  if (reduce) return open ? <div className={className}>{children}</div> : null;
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <m.div
+          key="collapse"
+          className={cn('overflow-hidden', className)}
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }}
+          exit={{ height: 0, opacity: 0, transition: { duration: 0.2, ease: EASE } }}
+          transition={{ duration: 0.3, ease: EASE }}
+        >
+          {children}
+        </m.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * A row of a list that can grow or shrink (players joining, added, removed): it opens into place and
+ * folds away, so the rows around it move instead of jumping. Use inside <AnimatePresence initial={false}>.
+ */
+export function ListItem({ children, className }: { children: ReactNode; className?: string }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <div className={cn('ios-item', className)}>{children}</div>;
+  return (
+    <m.div
+      className={cn('ios-item overflow-hidden', className)}
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0, transition: { duration: 0.2, ease: EASE } }}
+      transition={{ duration: 0.28, ease: EASE }}
+    >
+      {children}
+    </m.div>
   );
 }
 

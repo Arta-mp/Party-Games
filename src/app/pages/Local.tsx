@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   IconButton,
+  ListItem,
   Notice,
   PlayerChip,
   Screen,
@@ -34,6 +35,7 @@ import { GameCard, GameConfigSheet, GamePicker } from '../components/GamePicker'
 import { HowTo } from '../components/HowTo';
 import { ResultsView, Scoreboard } from '../components/Results';
 import { LocalStage } from '../components/Stage';
+import { AnimatePresence } from 'motion/react';
 
 /** Pass & Play setup: the host types everyone's name, picks a game, starts. No internet needed. */
 export function LocalSetup() {
@@ -148,28 +150,31 @@ export function LocalSetup() {
         </Button>
       </form>
       <div className="ios-group flex flex-col">
-        {names.map((n, i) => (
-          <PlayerChip
-            key={n}
-            name={n}
-            badges={
-              i === 0 ? (
-                <Badge className="text-brand">
-                  <IconCrown size={12} /> {t('lobby.host')}
-                </Badge>
-              ) : undefined
-            }
-            trailing={
-              i > 0 ? (
-                <IconButton
-                  label={t('common.remove')}
-                  icon={IconClose}
-                  onClick={() => local.setNames(names.filter((x) => x !== n))}
-                />
-              ) : undefined
-            }
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {names.map((n, i) => (
+            <ListItem key={n} className="[--sep-inset:64px]">
+              <PlayerChip
+                name={n}
+                badges={
+                  i === 0 ? (
+                    <Badge className="text-brand">
+                      <IconCrown size={12} /> {t('lobby.host')}
+                    </Badge>
+                  ) : undefined
+                }
+                trailing={
+                  i > 0 ? (
+                    <IconButton
+                      label={t('common.remove')}
+                      icon={IconClose}
+                      onClick={() => local.setNames(names.filter((x) => x !== n))}
+                    />
+                  ) : undefined
+                }
+              />
+            </ListItem>
+          ))}
+        </AnimatePresence>
       </div>
       {/* iOS group footer: the one line of guidance, under what it's about (not a card above it) */}
       <p className="text-muted -mt-2 ps-4 text-[13px] leading-5">{t('local.intro')}</p>

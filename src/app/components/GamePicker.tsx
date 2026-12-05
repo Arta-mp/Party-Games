@@ -4,7 +4,7 @@ import { FAMILIES, gamesOf, loadGame, playable } from '@/games/registry';
 import { useNum, useT, useTm } from '@/i18n';
 import { cn } from '@/ui/cn';
 import { IconChevronDown, IconForward, IconHelp, IconUsers } from '@/ui/icons';
-import { Badge, Button, Notice, Sheet } from '@/ui/kit';
+import { Badge, Button, Collapse, Notice, Sheet } from '@/ui/kit';
 import { FAMILY_ICON } from '../familyIcons';
 import { HowTo } from './HowTo';
 
@@ -104,7 +104,7 @@ export function GamePicker({
                 )}
               />
             </button>
-            {isOpen && (
+            <Collapse open={isOpen}>
               <div className="flex flex-col">
                 {games.map((g) => (
                   <GameCard
@@ -116,7 +116,7 @@ export function GamePicker({
                   />
                 ))}
               </div>
-            )}
+            </Collapse>
           </div>
         );
       })}

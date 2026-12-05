@@ -29,6 +29,7 @@ import {
   Button,
   Card,
   IconButton,
+  ListItem,
   ListRow,
   Notice,
   PlayerChip,
@@ -45,6 +46,7 @@ import { Qr } from '../components/Qr';
 import { Awards, ResultsView, Scoreboard } from '../components/Results';
 import { JoinProgress, NetActivity } from '../components/NetActivity';
 import { OnlineStage } from '../components/Stage';
+import { AnimatePresence } from 'motion/react';
 
 export function inviteLink(code: string) {
   return `${location.origin}${location.pathname}#/join/${code}`;
@@ -434,45 +436,48 @@ export function LobbyPage() {
         {t('lobby.players', { n: connected })}
       </SectionTitle>
       <div className="ios-group flex flex-col" data-testid="player-list">
-        {lobby.players.map((p) => {
-          const ready = p.id === lobby.hostId || (p.id === me ? imReady : p.ready);
-          return (
-            <PlayerChip
-              key={p.id}
-              name={p.name}
-              muted={!p.connected}
-              testId={`player-${p.name}`}
-              onClick={isHost && p.id !== me ? () => setPlayerMenu(p.id) : undefined}
-              badges={
-                <span className="flex items-center gap-1">
-                  {p.id === lobby.hostId && (
-                    <Badge className="text-brand">
-                      <IconCrown size={12} /> {t('lobby.host')}
-                    </Badge>
-                  )}
-                  {p.id === me && <Badge>{t('lobby.you')}</Badge>}
-                  {!p.connected && (
-                    <Badge>
-                      <IconWifiOff size={12} />
-                    </Badge>
-                  )}
-                </span>
-              }
-              trailing={
-                <StatusDot
-                  tone={!p.connected ? 'off' : ready ? 'ok' : 'wait'}
-                  label={
-                    !p.connected
-                      ? t('lobby.statusOffline')
-                      : ready
-                        ? t('lobby.statusReady')
-                        : t('lobby.statusWaiting')
+        <AnimatePresence initial={false}>
+          {lobby.players.map((p) => {
+            const ready = p.id === lobby.hostId || (p.id === me ? imReady : p.ready);
+            return (
+              <ListItem key={p.id} className="[--sep-inset:64px]">
+                <PlayerChip
+                  name={p.name}
+                  muted={!p.connected}
+                  testId={`player-${p.name}`}
+                  onClick={isHost && p.id !== me ? () => setPlayerMenu(p.id) : undefined}
+                  badges={
+                    <span className="flex items-center gap-1">
+                      {p.id === lobby.hostId && (
+                        <Badge className="text-brand">
+                          <IconCrown size={12} /> {t('lobby.host')}
+                        </Badge>
+                      )}
+                      {p.id === me && <Badge>{t('lobby.you')}</Badge>}
+                      {!p.connected && (
+                        <Badge>
+                          <IconWifiOff size={12} />
+                        </Badge>
+                      )}
+                    </span>
+                  }
+                  trailing={
+                    <StatusDot
+                      tone={!p.connected ? 'off' : ready ? 'ok' : 'wait'}
+                      label={
+                        !p.connected
+                          ? t('lobby.statusOffline')
+                          : ready
+                            ? t('lobby.statusReady')
+                            : t('lobby.statusWaiting')
+                      }
+                    />
                   }
                 />
-              }
-            />
-          );
-        })}
+              </ListItem>
+            );
+          })}
+        </AnimatePresence>
       </div>
       {isHost && (
         <Toggle
