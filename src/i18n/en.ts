@@ -688,6 +688,8 @@ export const en: Record<keyof typeof fa, string> = {
   'cw.reveal.blueCaptain': 'Blue · captain',
   'wg.revealTeam': 'Team {team} · {n}',
   'common.guest': 'Guest',
+  'settings.advanced': 'Advanced',
+  'settings.advancedHint': 'A TURN server, for networks that block direct connections',
   'cw.blue': 'Blue',
   'cw.left': '{n} left',
   'cw.youAre': 'You are on team {team} ({role})',

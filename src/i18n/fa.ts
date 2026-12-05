@@ -696,6 +696,8 @@ export const fa = {
   'cw.reveal.blueCaptain': 'آبی · سرگروه',
   'wg.revealTeam': 'تیم {team} · {n}',
   'common.guest': 'مهمان',
+  'settings.advanced': 'پیشرفته',
+  'settings.advancedHint': 'سرور TURN برای شبکه‌هایی که اتصال مستقیم را می‌بندند',
   'cw.blue': 'آبی',
   'cw.left': '{n} مانده',
   'cw.youAre': 'تو در تیم {team} هستی ({role})',

@@ -1,6 +1,6 @@
 import { LazyMotion, MotionConfig } from 'motion/react';
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { useIdentity } from '@/core/identity/store';
 import { useLang } from '@/i18n';
 import { THEMES, useSettings } from './settings';
@@ -36,6 +36,11 @@ function Shell() {
   const theme = useSettings((s) => s.theme);
   const lang = useLang();
   const loc = useLocation();
+  const navType = useNavigationType();
+  // which way the next screen pushes in (read by .animate-page); set before the new screen paints
+  useLayoutEffect(() => {
+    document.documentElement.dataset.nav = navType === 'POP' ? 'back' : 'forward';
+  }, [loc.key, navType]);
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;

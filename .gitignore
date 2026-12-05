@@ -9,3 +9,6 @@ screenshots/tmp
 stats.html
 screenshots
 lighthouse.json
+
+# impeccable motion/screenshot evidence (local review artifacts)
+.impeccable/review/

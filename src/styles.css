@@ -350,6 +350,18 @@ body {
     background: var(--hairline);
     pointer-events: none;
   }
+  /* rows wrapped for enter/exit motion (ListItem) keep the plain cell look too */
+  .ios-group > .ios-item > * {
+    border-radius: 0 !important;
+    border-color: transparent !important;
+    background-color: transparent;
+    box-shadow: none !important;
+  }
+  .ios-group > .ios-item > .pressable:active,
+  .ios-group > .ios-item > button:active {
+    background-color: var(--fill);
+    opacity: 1;
+  }
   /* a cell highlights grey while touched instead of dimming */
   .ios-group > .pressable:active,
   .ios-group > button:active {
@@ -478,8 +490,10 @@ button:disabled {
     opacity: 1;
   }
 }
+/* fill "backwards": the start frame shows during any delay, and nothing is held once finished (a held
+   transform keeps a stacking context alive, which used to trap fixed layers under the page's bars) */
 .animate-pop {
-  animation: pg-pop 260ms var(--ease-out) both;
+  animation: pg-pop 260ms var(--ease-out) backwards;
 }
 
 @keyframes pg-rise {
@@ -494,7 +508,7 @@ button:disabled {
 }
 /* list entrance: children rise one after another (30–50ms stagger) */
 .stagger > * {
-  animation: pg-rise 280ms var(--ease-out) both;
+  animation: pg-rise 280ms var(--ease-out) backwards;
 }
 .stagger > *:nth-child(2) {
   animation-delay: 40ms;
@@ -526,11 +540,16 @@ button:disabled {
   }
 }
 
-/* every screen eases in instead of appearing in one frame */
-@keyframes pg-page {
+/*
+   Screens push in like iOS navigation: forward comes in from the trailing edge, back from the leading
+   edge, mirrored for right-to-left (the shell sets html[data-nav] from the router's navigation type).
+   A short distance with a fade: it says "deeper" or "back" without a full-width slide.
+*/
+/* starts mostly visible: a push never shows an empty stage under the new header */
+@keyframes pg-push {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.6;
+    transform: translate3d(var(--push-from), 0, 0);
   }
   to {
     opacity: 1;
@@ -538,7 +557,67 @@ button:disabled {
   }
 }
 .animate-page {
-  animation: pg-page 240ms var(--ease-out) both;
+  --push-from: 28px;
+  animation: pg-push 280ms var(--ease-out) backwards;
+}
+[dir='rtl'] .animate-page,
+[data-nav='back']:not([dir='rtl']) .animate-page {
+  --push-from: -28px;
+}
+[dir='rtl'][data-nav='back'] .animate-page {
+  --push-from: 28px;
+}
+
+/* the segmented control's thumb slides to the chosen segment (one column per step, mirrored in RTL) */
+.seg-thumb {
+  transform: translate3d(calc(var(--seg-i, 0) * 100% * var(--seg-dir, 1)), 0, 0);
+  transition: transform 280ms var(--ease-out);
+}
+[dir='rtl'] .seg-thumb {
+  --seg-dir: -1;
+}
+
+/* pass-and-play: one ring goes out from the avatar when the phone arrives (the turn's signal) */
+@keyframes pg-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.handoff-ring {
+  border: 2px solid var(--brand);
+  opacity: 0;
+  animation: pg-ring 900ms var(--ease-out) 320ms forwards;
+}
+/*
+   The hand-off sequence, in CSS (compositor-driven, no end-of-animation style commit to flicker): the
+   avatar arrives with a small settle once the page is already visible, then the name, then the button.
+*/
+@keyframes pg-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.handoff-avatar {
+  animation: pg-arrive 520ms cubic-bezier(0.34, 1.25, 0.64, 1) 100ms backwards;
+}
+.handoff-lead {
+  animation: pg-rise 300ms var(--ease-out) backwards;
+}
+.handoff-name {
+  animation: pg-rise 360ms var(--ease-out) 180ms backwards;
+}
+.handoff-action {
+  animation: pg-rise 360ms var(--ease-out) 260ms backwards;
 }
 
 /* a card / tile being turned over (codewords reveal, answers) */
@@ -671,5 +750,18 @@ button:disabled {
     animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* reduced motion: entrances are off, not shortened (a 1ms animation still paints its offset first frame) */
+@media (prefers-reduced-motion: reduce) {
+  .animate-page,
+  .stagger > *,
+  .animate-pop,
+  .handoff-avatar,
+  .handoff-lead,
+  .handoff-name,
+  .handoff-action {
+    animation: none !important;
   }
 }

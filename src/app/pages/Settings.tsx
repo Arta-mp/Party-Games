@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useIdentity } from '@/core/identity/store';
 import { useT } from '@/i18n';
-import { IconCheck, IconForward, IconGithub, IconGraduation } from '@/ui/icons';
+import { IconCheck, IconChevronDown, IconForward, IconGithub, IconGraduation } from '@/ui/icons';
 import {
   Avatar,
   Button,
   Card,
+  Collapse,
   Group,
   ListRow,
   Screen,
@@ -18,6 +20,10 @@ import { cn } from '@/ui/cn';
 import { THEMES, useSettings, type ThemeId, type TransportKind } from '../settings';
 
 export function SettingsPage() {
+  const [advanced, setAdvanced] = useState(() => {
+    const st = useSettings.getState();
+    return !!(st.turnUrl || st.turnUser || st.turnPass);
+  });
   const t = useT();
   const nav = useNavigate();
   const s = useSettings();
@@ -110,30 +116,54 @@ export function SettingsPage() {
           { value: 'broadcast', label: t('settings.sameDevice') },
         ]}
       />
-      <div className="flex flex-col gap-3">
-        <TextField
-          label={t('settings.turnUrl')}
-          value={s.turnUrl}
-          onChange={(e) => s.set({ turnUrl: e.target.value.trim() })}
-          placeholder="turn:example.com:3478"
-          className="ltr text-base"
-        />
-        <div className="grid grid-cols-2 gap-2">
+      {/* a relay server is for the rare network that blocks direct connections: one tap away, not on show */}
+      <Group>
+        <button
+          type="button"
+          onClick={() => setAdvanced(!advanced)}
+          aria-expanded={advanced}
+          className="pressable flex min-h-13 w-full items-center gap-3 px-4 text-start"
+          data-testid="network-advanced"
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[17px] leading-6">{t('settings.advanced')}</span>
+            <span className="text-muted text-[13px] leading-5">{t('settings.advancedHint')}</span>
+          </span>
+          <IconChevronDown
+            size={18}
+            className={cn(
+              'text-muted transition-transform duration-200',
+              advanced && '[transform:rotate(180deg)]',
+            )}
+          />
+        </button>
+      </Group>
+      <Collapse open={advanced}>
+        <div className="flex flex-col gap-3 pt-1">
           <TextField
-            label={t('settings.turnUser')}
-            value={s.turnUser}
-            onChange={(e) => s.set({ turnUser: e.target.value })}
+            label={t('settings.turnUrl')}
+            value={s.turnUrl}
+            onChange={(e) => s.set({ turnUrl: e.target.value.trim() })}
+            placeholder="turn:example.com:3478"
             className="ltr text-base"
           />
-          <TextField
-            label={t('settings.turnPass')}
-            type="password"
-            value={s.turnPass}
-            onChange={(e) => s.set({ turnPass: e.target.value })}
-            className="ltr text-base"
-          />
+          <div className="grid grid-cols-2 gap-2">
+            <TextField
+              label={t('settings.turnUser')}
+              value={s.turnUser}
+              onChange={(e) => s.set({ turnUser: e.target.value })}
+              className="ltr text-base"
+            />
+            <TextField
+              label={t('settings.turnPass')}
+              type="password"
+              value={s.turnPass}
+              onChange={(e) => s.set({ turnPass: e.target.value })}
+              className="ltr text-base"
+            />
+          </div>
         </div>
-      </div>
+      </Collapse>
 
       <SectionTitle>{t('settings.about')}</SectionTitle>
       <Group>
