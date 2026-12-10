@@ -83,6 +83,7 @@ export function InsiderPlay({ view, dispatch, me, isHost, now }: PlayProps<Insid
             <span className="text-5xl">
               <RoleMark
                 name={t(`insider.role.${view.me.role}`)}
+                role={view.me.role}
                 tone={view.me.role === 'insider' ? 'danger' : 'accent'}
               />
             </span>

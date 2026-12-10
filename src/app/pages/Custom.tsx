@@ -91,6 +91,7 @@ export function AbilityRoleCard({ role }: { role: AbilityRole }) {
     <Card className="flex flex-col items-center gap-2 text-center" data-testid="role-preview">
       <RoleMark
         name={role.nameFa}
+        role={role.id}
         tone={role.team === 'mafia' ? 'danger' : role.team === 'citizens' ? 'success' : 'muted'}
       />
       <b className="text-2xl font-semibold">{role.nameFa || '—'}</b>

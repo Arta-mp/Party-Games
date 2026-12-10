@@ -231,7 +231,7 @@ export function RoleCard({ view }: { view: HWView }) {
   const isSpy = me.team === 'spies' && me.word == null;
   return (
     <div className="flex w-full flex-col items-center gap-2 text-center" data-testid="role-card">
-      <RoleMark name={me.roleName ?? ''} />
+      <RoleMark name={me.roleName ?? ''} role={me.roleIcon} tone={me.team === 'spies' ? 'danger' : 'accent'} />
       {me.roleName && (
         <span className={cn('text-2xl font-black', isSpy && 'text-danger')} data-testid="role-name">
           {me.roleName}
