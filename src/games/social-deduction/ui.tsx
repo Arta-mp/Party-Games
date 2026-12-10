@@ -328,6 +328,7 @@ function RoleCard({ view }: { view: MafiaView }) {
     <div className="flex flex-col items-center gap-2 text-center" data-testid="role-card">
       <RoleMark
         name={me.role.nameFa}
+        role={me.role.id}
         // the family colour is red here, so sides get their own: mafia red, town turquoise, others neutral
         tone={me.role.team === 'mafia' ? 'danger' : me.role.team === 'citizens' ? 'success' : 'muted'}
       />

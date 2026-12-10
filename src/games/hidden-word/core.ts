@@ -525,6 +525,8 @@ export interface HWView {
   grid: string[] | null;
   me: {
     roleName: string | null;
+    /** the role's id (for its icon), only when the role knows what it is */
+    roleIcon: string | null;
     emoji: string;
     description: string;
     team: 'citizens' | 'spies' | null;
@@ -577,6 +579,7 @@ export function viewHW(s: HWState, viewer: PlayerId | 'public'): HWView {
       a && role
         ? {
             roleName: role.selfAware ? role.nameFa : null,
+            roleIcon: role.selfAware ? role.id : null,
             emoji: role.selfAware ? role.emoji : '🃏',
             description: role.selfAware ? role.descriptionFa : '',
             team: role.selfAware ? role.team : null,

@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { roleIcon } from './roleIcons';
 import {
   forwardRef,
   useEffect,
@@ -258,36 +259,55 @@ export function VoteMark({ done }: { done: boolean }) {
 }
 
 /**
- * A role, drawn as a small playing card: the role's first letter in the corner and large in the
- * middle, in the tone of its side. Replaces role emoji everywhere (the card table is the app's world).
+ * A role, drawn as a small playing card: the role's icon large in the middle and small in the corner,
+ * in the tone of its side (a custom role without an icon shows its first letter). The opposing side
+ * (`danger`: the spy, the mafia) gets a red-tinted card with a filled icon so it reads at a glance.
  */
 export function RoleMark({
   name,
+  role,
   tone = 'accent',
   size = 'lg',
   className,
 }: {
   name: string;
+  /** the role's id, for its icon */
+  role?: string | null;
   tone?: 'accent' | 'danger' | 'success' | 'muted';
   size?: 'sm' | 'lg';
   className?: string;
 }) {
   const letter = [...(name.trim() || '?')][0];
+  const Icon = roleIcon(role);
   const ink = { accent: 'text-accent', danger: 'text-danger', success: 'text-success', muted: 'text-muted' }[
     tone
   ];
+  const red = tone === 'danger';
+  const lg = size === 'lg';
   return (
     <span
       aria-hidden
+      data-role={role ?? undefined}
       className={cn(
-        'border-hairline bg-surface-2 relative inline-grid shrink-0 place-items-center border shadow-[var(--highlight),var(--shadow-sm)]',
-        size === 'lg' ? 'h-24 w-17 rounded-xl text-4xl' : 'h-10 w-7 rounded-md text-base',
+        'relative inline-grid shrink-0 place-items-center border shadow-[var(--highlight),var(--shadow-sm)]',
+        red
+          ? 'border-danger [background:linear-gradient(rgb(var(--danger-rgb)/.34),rgb(var(--danger-rgb)/.16)),var(--surface-2)]'
+          : 'border-hairline bg-surface-2',
+        lg ? 'h-24 w-17 rounded-xl text-4xl' : 'h-10 w-7 rounded-md text-base',
         ink,
         className,
       )}
     >
-      {size === 'lg' && <span className="absolute start-2 top-1 text-xs font-semibold">{letter}</span>}
-      <span className="font-display">{letter}</span>
+      {lg && (
+        <span className="absolute start-1.5 top-1.5 text-xs font-semibold">
+          {Icon ? <Icon size={13} weight={red ? 'fill' : 'bold'} /> : letter}
+        </span>
+      )}
+      {Icon ? (
+        <Icon size={lg ? 44 : 18} weight={red ? 'fill' : 'duotone'} />
+      ) : (
+        <span className="font-display">{letter}</span>
+      )}
     </span>
   );
 }
