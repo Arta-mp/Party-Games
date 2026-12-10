@@ -3,10 +3,21 @@ import type { PlayProps, SetupProps } from '@/core/engine/types';
 import { useNum, useT, useTm } from '@/i18n';
 import { play } from '@/lib/fx';
 import { cn } from '@/ui/cn';
-import { AnimatedNumber, Avatar, Badge, Button, Card, Notice, Segmented, Stepper, Timer } from '@/ui/kit';
+import {
+  AnimatedNumber,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Notice,
+  Segmented,
+  Stepper,
+  Timer,
+  Toggle,
+} from '@/ui/kit';
 import type { HoldemAction, HoldemConfig, HoldemView } from './holdem';
 import { CardBack, PlayingCard } from './PlayingCard';
-import { IconDoor, IconTrophy } from '@/ui/icons';
+import { IconCards, IconDoor, IconTrophy } from '@/ui/icons';
 
 // ------------------------------------------------------------------ setup
 
@@ -22,7 +33,7 @@ export function HoldemSetup({ config, onChange }: SetupProps<HoldemConfig>) {
         onChange={(cards) => set({ cards })}
         options={[
           { value: 'virtual', label: t('poker.cfg.virtual') },
-          { value: 'physical', label: `🃏 ${t('poker.cfg.physical')}` },
+          { value: 'physical', label: t('poker.cfg.physical') },
         ]}
       />
       <p className="text-muted text-xs leading-6">
@@ -83,6 +94,12 @@ export function HoldemSetup({ config, onChange }: SetupProps<HoldemConfig>) {
         format={(v) => (v ? t('common.seconds', { n: num(v) }) : t('common.noTimer'))}
         onChange={(actionSeconds) => set({ actionSeconds })}
       />
+      <Toggle
+        label={t('poker.cfg.rebuy')}
+        hint={t('poker.cfg.rebuyHint')}
+        checked={config.rebuy ?? true}
+        onChange={(rebuy) => set({ rebuy })}
+      />
     </div>
   );
 }
@@ -100,6 +117,23 @@ function Chips({ n, className }: { n: number; className?: string }) {
         className="inline-block size-3.5 rounded-full border-2 border-dashed border-white bg-[#e6b54a]"
       />
       {num(n)}
+    </span>
+  );
+}
+
+/** won (+) / lost (−) chips, coloured; RTL-safe: the sign is a word, not a leading glyph */
+function Net({ n, className }: { n: number; className?: string }) {
+  const t = useT();
+  const num = useNum();
+  return (
+    <span
+      className={cn(
+        'font-black tabular-nums',
+        n > 0 ? 'text-success' : n < 0 ? 'text-danger' : 'text-muted',
+        className,
+      )}
+    >
+      {n === 0 ? t('poker.even') : t(n > 0 ? 'poker.up' : 'poker.down', { n: num(Math.abs(n)) })}
     </span>
   );
 }
@@ -212,11 +246,14 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
   );
 
   // ---------------------------------------------------------------- seats
+  // who may press "buy back" for a seat: the player themself, or the host / shared screen
+  const mayRebuy = (id: string) => view.local || isHost || id === me;
   const seats = (
     <div className="grid grid-cols-2 gap-2" data-testid="seats">
       {view.seats
-        .filter((s) => s.inHand || s.stack > 0)
+        .filter((s) => s.inHand || s.stack > 0 || s.canRebuy)
         .map((s) => {
+          const busted = s.stack === 0 && (!s.inHand || view.phase === 'handOver' || view.phase === 'over');
           const turn = view.toAct === s.id;
           const winner = view.results?.some((r) => r.winners.includes(s.id) && r.eligible.length > 1);
           return (
@@ -227,6 +264,7 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
                 'bg-surface flex flex-col gap-1 rounded-2xl border p-2 transition-[opacity,box-shadow,border-color] duration-300',
                 turn ? 'border-accent ring-accent shadow-glow ring-2' : 'border-border',
                 (s.folded || s.left) && 'opacity-45',
+                busted && 'border-dashed',
                 winner && 'border-success ring-success animate-pop-in ring-2',
               )}
             >
@@ -259,9 +297,10 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
                 ) : (
                   s.folded && <span className="text-muted">{t('poker.foldedTag')}</span>
                 )}
-                {!s.folded && !s.allIn && s.lastAction && (
+                {!busted && !s.folded && !s.allIn && s.lastAction && (
                   <span className="text-muted">{t(`poker.act.${s.lastAction}`)}</span>
                 )}
+                {busted && !s.left && <span className="text-muted">{t('poker.bustedTag')}</span>}
                 {s.cards && s.id !== me && (
                   <span className="ms-auto flex gap-0.5">
                     {s.cards.map((c, j) => (
@@ -271,11 +310,43 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
                   </span>
                 )}
               </div>
+              {s.canRebuy && mayRebuy(s.id) && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="animate-pop"
+                  onClick={() => send({ type: 'rebuy', player: s.id }, 'reveal')}
+                  data-testid={`rebuy-${s.name}`}
+                >
+                  {t('poker.rebuy', { n: num(view.startingStack) })}
+                </Button>
+              )}
             </div>
           );
         })}
     </div>
   );
+
+  // ---------------------------------------------------------------- ledger: won / lost so far
+  const ledger = (view.phase === 'handOver' || view.phase === 'over') && (
+    <Card className="flex flex-col gap-2 p-3" data-testid="ledger">
+      <b className="text-sm">{t('poker.ledger')}</b>
+      {[...view.seats]
+        .sort((a, b) => b.net - a.net)
+        .map((s) => (
+          <div key={s.id} className="flex items-center gap-2 text-sm">
+            <Avatar name={s.name} size={24} />
+            <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
+            {s.buyIns > 1 && (
+              <span className="text-muted text-xs">{t('poker.buys', { n: num(s.buyIns - 1) })}</span>
+            )}
+            <Chips n={s.stack} className="text-muted text-xs" />
+            <Net n={s.net} className="min-w-16 text-end" />
+          </div>
+        ))}
+    </Card>
+  );
+  const ready = view.seats.filter((s) => s.stack > 0 && !s.left).length;
 
   // ---------------------------------------------------------------- my hand
   const myHand = view.me?.hole && (
@@ -427,7 +498,7 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
   // ---------------------------------------------------------------- physical: dealer prompt
   const dealing = view.phase === 'dealing' && (
     <Card className="flex flex-col items-center gap-3 py-4 text-center" data-testid="dealing">
-      <span className="text-4xl">🃏</span>
+      <IconCards size={40} className="text-accent" />
       <b className="text-lg">{t(`poker.dealNow.${view.street}`)}</b>
       {isHost ? (
         <Button size="lg" onClick={() => send({ type: 'dealt' })} data-testid="poker-dealt">
@@ -504,9 +575,15 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
             )}
           </div>
         ))}
+      {ready < 2 && <Notice>{t('poker.needRebuy')}</Notice>}
       {isHost ? (
-        <Button size="lg" onClick={() => send({ type: 'nextHand' }, 'reveal')} data-testid="next-hand">
-          🃏 {t('poker.nextHand')}
+        <Button
+          size="lg"
+          disabled={ready < 2}
+          onClick={() => send({ type: 'nextHand' }, 'reveal')}
+          data-testid="next-hand"
+        >
+          {t('poker.nextHand')}
         </Button>
       ) : (
         <span className="text-muted text-sm">{t('mafia.waitHost')}</span>
@@ -524,6 +601,7 @@ export function HoldemPlay({ view, dispatch, me, isHost, now }: PlayProps<Holdem
       {actionBar}
       {waiting}
       {seats}
+      {ledger}
       {view.log.length > 0 && (
         <div className="text-muted flex flex-col gap-0.5 text-xs" data-testid="poker-log">
           {[...view.log].reverse().map((m, i) => (

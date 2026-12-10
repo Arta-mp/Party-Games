@@ -30,6 +30,8 @@ export const holdemConfig = z.object({
   ante: z.number().int().min(0).max(5000).default(0),
   /** how the blinds grow each level: ×2, ×1.5, or + the starting blinds */
   blindGrowth: z.enum(['double', 'half', 'linear']).default('double'),
+  /** a player who runs out of chips may buy back in for the starting stack (the game then ends only when the host ends it) */
+  rebuy: z.boolean().default(true),
 });
 export type HoldemConfig = z.infer<typeof holdemConfig>;
 
@@ -49,6 +51,8 @@ export const holdemAction = z.discriminatedUnion('type', [
   /** physical cards: the dealer has put the next board cards out */
   z.object({ type: z.literal('dealt') }),
   z.object({ type: z.literal('nextHand') }),
+  /** buy back in for the starting stack (`player`: the host/shared screen buys for someone else) */
+  z.object({ type: z.literal('rebuy'), player: z.string().optional() }),
   z.object({ type: z.literal('end') }),
 ]);
 export type HoldemAction = z.infer<typeof holdemAction>;
@@ -100,6 +104,10 @@ export interface HoldemState {
   left: PlayerId[];
   /** current ante (undefined = none, for states saved before antes existed) */
   ante?: number;
+  /** how many times each player has bought in (the first buy-in included; undefined = 1) */
+  buyIns?: Record<PlayerId, number>;
+  /** the host ended the game (a buy-back can't reopen it) */
+  ended?: boolean;
 }
 
 /** next blind/ante level */
@@ -342,12 +350,28 @@ function settlePicked(s: HoldemState) {
   endHand(s);
 }
 
+const rebuyOn = (s: HoldemState) => s.cfg.rebuy !== false;
+const withChips = (s: HoldemState) => seated(s).filter((p) => s.stacks[p]! > 0);
+
 function endHand(s: HoldemState) {
   s.phase = 'handOver';
   s.toAct = null;
   s.actionEndsAt = null;
   s.bets = {};
-  if (seated(s).filter((p) => s.stacks[p]! > 0).length <= 1) s.phase = 'over';
+  // with buy-backs the table waits for the busted players (or for the host to end the game)
+  if (withChips(s).length <= 1 && !rebuyOn(s)) s.phase = 'over';
+}
+
+export const buysOf = (s: HoldemState, p: PlayerId) => s.buyIns?.[p] ?? 1;
+/** chips won (+) or lost (−) so far: the stack minus everything the player bought in for */
+export const netOf = (s: HoldemState, p: PlayerId) => s.stacks[p]! - buysOf(s, p) * s.cfg.startingStack;
+
+/** may `p` buy back in right now? (out of chips, not all-in in a hand still being played) */
+export function canRebuy(s: HoldemState, p: PlayerId): boolean {
+  if (!rebuyOn(s) || s.ended || s.left.includes(p) || s.stacks[p] !== 0) return false;
+  if (!s.players.some((x) => x.id === p)) return false;
+  const playing = s.phase === 'betting' || s.phase === 'dealing' || s.phase === 'pick';
+  return !(playing && s.inHand.includes(p) && !s.folded.includes(p));
 }
 
 function act(
@@ -439,7 +463,13 @@ export interface HoldemView {
     lastAction: string | null;
     /** only the viewer's own cards, or everyone still in at a showdown */
     cards: CardId[] | null;
+    buyIns: number;
+    /** chips won (+) or lost (−) against everything bought in */
+    net: number;
+    canRebuy: boolean;
   }[];
+  rebuy: boolean;
+  startingStack: number;
   me: { hole: CardId[] | null; legal: Legal | null; category: Category | null } | null;
   pending: PotResult[];
   results: PotResult[] | null;
@@ -541,10 +571,21 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
         settlePicked(s);
         return s;
       }
+      case 'rebuy': {
+        const who = action.player ?? actor;
+        if (who !== actor && !host) return state;
+        if (!canRebuy(s, who)) return state;
+        s.stacks[who] = s.cfg.startingStack;
+        s.buyIns = { ...s.buyIns, [who]: buysOf(s, who) + 1 };
+        s.log.push({ k: 'poker.log.rebuy', p: { name: name(s, who), n: s.cfg.startingStack } });
+        if (s.log.length > 30) s.log.shift();
+        return s;
+      }
       case 'nextHand': {
         if (s.phase !== 'handOver' || !host) return state;
-        const withChips = seated(s).filter((p) => s.stacks[p]! > 0);
-        s.button = after(s, s.button, withChips)[0] ?? s.button;
+        const chips = withChips(s);
+        if (chips.length < 2) return state;
+        s.button = after(s, s.button, chips)[0] ?? s.button;
         startHand(s, ctx.rng, ctx.now);
         return s;
       }
@@ -555,6 +596,7 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
           if (s.phase === 'betting' || s.phase === 'dealing' || s.phase === 'pick') s.stacks[p]! += n;
         s.contributed = {};
         s.phase = 'over';
+        s.ended = true;
         s.toAct = null;
         s.actionEndsAt = null;
         return s;
@@ -605,7 +647,12 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
         bb: p.id === bbP,
         lastAction: s.lastAction[p.id] ?? null,
         cards: p.id === me || s.shown.includes(p.id) ? (s.hole[p.id] ?? null) : null,
+        buyIns: buysOf(s, p.id),
+        net: netOf(s, p.id),
+        canRebuy: canRebuy(s, p.id),
       })),
+      rebuy: rebuyOn(s) && !s.ended,
+      startingStack: s.cfg.startingStack,
       me: tableActs
         ? { hole: null, legal: s.toAct ? legal(s, s.toAct) : null, category: null }
         : me
@@ -626,15 +673,31 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
   },
   result(s): GameResult | null {
     if (s.phase !== 'over') return null;
-    const ranking = [...s.players].sort((a, b) => s.stacks[b.id]! - s.stacks[a.id]!);
-    const top = s.stacks[ranking[0]!.id]!;
-    const winners = ranking.filter((p) => s.stacks[p.id] === top).map((p) => p.id);
+    // ranked by what each player won or lost (buy-backs count against them)
+    const ranking = [...s.players].sort((a, b) => netOf(s, b.id) - netOf(s, a.id));
+    const top = netOf(s, ranking[0]!.id);
+    const winners = ranking.filter((p) => netOf(s, p.id) === top).map((p) => p.id);
     return {
       winners,
       title: { k: 'poker.result', p: { name: winners.map((w) => name(s, w)).join('، ') } },
-      lines: [{ k: 'poker.resultLine', p: { n: top } }],
+      lines: [
+        {
+          k: top > 0 ? 'poker.resultLineWon' : 'poker.resultLine',
+          p: { n: top > 0 ? top : s.stacks[winners[0]!]! },
+        },
+      ],
       scores: Object.fromEntries(ranking.slice(0, 3).map((p, i) => [p.id, 3 - i])),
-      reveal: ranking.map((p) => ({ playerId: p.id, label: `${s.stacks[p.id]}` })),
+      reveal: ranking.map((p) => {
+        const n = netOf(s, p.id);
+        const b = buysOf(s, p.id);
+        return {
+          playerId: p.id,
+          label: {
+            k: `poker.net.${n > 0 ? 'won' : n < 0 ? 'lost' : 'even'}${b > 1 ? 'B' : ''}`,
+            p: { n: Math.abs(n), stack: s.stacks[p.id]!, b: b - 1 },
+          },
+        };
+      }),
       highlights: winners.map((w) => ({ key: 'mvp', playerId: w })),
     };
   },
@@ -660,7 +723,7 @@ export const holdem: GameModule<HoldemConfig, HoldemState, HoldemAction, HoldemV
       if (s.phase === 'betting') advanceIfDone(s, now);
       else if (live(s).length === 1) awardUncontested(s);
     }
-    if (s.phase === 'handOver' && seated(s).filter((p) => s.stacks[p]! > 0).length <= 1) s.phase = 'over';
+    if (s.phase === 'handOver' && withChips(s).length <= 1 && !rebuyOn(s)) s.phase = 'over';
     return s;
   },
   /** online: an away player checks when they can and folds otherwise (like the action clock running out) */

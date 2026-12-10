@@ -416,3 +416,20 @@ export function CardBack({ size = 'sm', className }: { size?: CardSize; classNam
     </span>
   );
 }
+
+/** a suit symbol (♠ ♥ ♦ ♣ by suit index 0–3) drawn with the card's own shapes; black suits use the text colour */
+export function SuitIcon({
+  suit,
+  size = 20,
+  className,
+}: {
+  suit: number;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} className={cn('shrink-0', className)} aria-hidden>
+      <SuitShape suit={suit} fill={suit === 1 || suit === 2 ? RED : 'currentColor'} />
+    </svg>
+  );
+}
