@@ -31,6 +31,10 @@ const loaders: Record<GameId, () => Promise<AnyGameModule>> = {
   'party.mostlikely': () => import('./party/mostlikely').then((m) => m.mostLikely),
   'party.truthdare': () => import('./party/truthdare').then((m) => m.truthDare),
   'cards.holdem': () => import('./card/holdem').then((m) => m.holdem),
+  'cards.hokm': () => import('./card/hokm').then((m) => m.hokm),
+  'cards.shelem': () => import('./card/shelem').then((m) => m.shelem),
+  'cards.spades': () => import('./card/spades').then((m) => m.spades),
+  'cards.hearts': () => import('./card/hearts').then((m) => m.hearts),
 };
 
 const cache = new Map<string, Promise<AnyGameModule>>();

@@ -51,6 +51,10 @@ export const META = {
   'party.truthdare': m('party.truthdare', 'party', 2, 20, 2),
 
   'cards.holdem': m('cards.holdem', 'card', 2, 10, 7),
+  'cards.hokm': m('cards.hokm', 'card', 4, 4, 8),
+  'cards.shelem': m('cards.shelem', 'card', 4, 4, 8),
+  'cards.spades': m('cards.spades', 'card', 4, 4, 8),
+  'cards.hearts': m('cards.hearts', 'card', 4, 4, 8),
 } satisfies Record<string, GameMeta>;
 
 export type GameId = keyof typeof META;

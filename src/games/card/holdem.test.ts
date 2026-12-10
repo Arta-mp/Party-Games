@@ -208,7 +208,7 @@ describe('cards.holdem — showdown and side pots', () => {
   });
 
   it('the best five of seven cards wins (kicker matters)', () => {
-    const d = new Driver(holdem, makePlayers(2), cfg());
+    const d = new Driver(holdem, makePlayers(2), cfg({ rebuy: false }));
     const { btn, bb } = seats(d);
     rig(d, (s) => {
       s.hole = { [btn]: cards('Ah 9c'), [bb]: cards('Ad Kc') };
@@ -448,7 +448,7 @@ describe('cards.holdem — the online host changes', () => {
   });
 
   it('when the host leaves and only one other player is left, the game is over', () => {
-    const d = new Driver(holdem, makePlayers(2), cfg());
+    const d = new Driver(holdem, makePlayers(2), cfg({ rebuy: false }));
     handOver(d, 'p2', true);
     expect(st(d).phase).toBe('over');
     expect(d.result()!.winners).toEqual(['p2']);
@@ -533,4 +533,73 @@ describe('cards.holdem — random play keeps every chip', () => {
         expect(games).toBeGreaterThan(0);
       });
     }
+});
+
+describe('cards.holdem — buy-back and the final count', () => {
+  /** p1 shoves, p2 calls and wins with the rigged cards: p1 is out */
+  function bust(d: Driver) {
+    rig(d, (s) => {
+      const [a, b] = d.ids();
+      s.hole[a!] = cards('7c 2d');
+      s.hole[b!] = cards('Ah Ad');
+      s.deck = boardDeck('Kc 9s 4h 3d Js');
+    });
+    const first = st(d).toAct!;
+    d.act(first, { type: 'allIn' });
+    const other = d.ids().find((p) => p !== first)!;
+    d.act(other, { type: 'call' });
+  }
+
+  it('a busted player buys back in; the game waits for the host instead of ending', () => {
+    const d = new Driver(holdem, makePlayers(2), cfg());
+    bust(d);
+    expect(st(d).phase).toBe('handOver');
+    const [a, b] = d.ids();
+    expect(st(d).stacks[a!]).toBe(0);
+    expect(st(d).stacks[b!]).toBe(2000);
+    expect(d.result()).toBeNull();
+    // no next hand with a single stack
+    d.noop(a!, { type: 'nextHand' });
+    // only the player or the host may buy: p2 (not host) can't buy for p1
+    d.noop(b!, { type: 'rebuy', player: a });
+    // a player with chips can't rebuy
+    d.noop(b!, { type: 'rebuy' });
+    d.act(a!, { type: 'rebuy' });
+    expect(st(d).stacks[a!]).toBe(1000);
+    expect(st(d).buyIns?.[a!]).toBe(2);
+    const v = d.view(a!) as HoldemView;
+    const me = v.seats.find((x) => x.id === a)!;
+    expect(me.net).toBe(-1000);
+    expect(v.seats.find((x) => x.id === b)!.net).toBe(1000);
+    d.act(a!, { type: 'nextHand' });
+    expect(st(d).phase).toBe('betting');
+    expect(st(d).inHand).toHaveLength(2);
+  });
+
+  it('ending the game ranks players by chips won or lost, buy-backs counted', () => {
+    const d = new Driver(holdem, makePlayers(2), cfg());
+    bust(d);
+    const [a, b] = d.ids();
+    d.act(a!, { type: 'rebuy' });
+    d.act(a!, { type: 'end' });
+    const r = d.result()!;
+    expect(r.winners).toEqual([b]);
+    expect(r.reveal![0]).toEqual({
+      playerId: b,
+      label: { k: 'poker.net.won', p: { n: 1000, stack: 2000, b: 0 } },
+    });
+    expect(r.reveal![1]).toEqual({
+      playerId: a,
+      label: { k: 'poker.net.lostB', p: { n: 1000, stack: 1000, b: 1 } },
+    });
+    // an ended game can't be reopened by a buy-back
+    expect((d.view(a!) as HoldemView).rebuy).toBe(false);
+  });
+
+  it('with buy-back off, the last stack standing ends the game', () => {
+    const d = new Driver(holdem, makePlayers(2), cfg({ rebuy: false }));
+    bust(d);
+    expect(st(d).phase).toBe('over');
+    d.noop(d.ids()[0]!, { type: 'rebuy' });
+  });
 });

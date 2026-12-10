@@ -270,14 +270,24 @@ export function RoleCard({ view }: { view: HWView }) {
   );
 }
 
-function Grid({ words, highlight }: { words: string[]; highlight: string | null }) {
+function Grid({
+  words,
+  highlight,
+  compact,
+}: {
+  words: string[];
+  highlight: string | null;
+  compact?: boolean;
+}) {
   return (
     <div className="grid w-full grid-cols-4 gap-1.5" data-testid="grid16">
       {words.map((w) => (
         <div
           key={w}
           className={cn(
-            'bg-surface-2 grid min-h-12 place-items-center rounded-xl p-1 text-center text-xs font-bold',
+            'grid place-items-center rounded-xl p-1 text-center font-bold break-words',
+            // on the hold-to-see card the grid sits on the raised surface, so its tiles go one step up
+            compact ? 'bg-fill-strong min-h-10 text-[11px] leading-4' : 'bg-surface-2 min-h-12 text-xs',
             highlight === w && 'bg-accent text-accent-ink',
           )}
         >
@@ -303,9 +313,10 @@ export function HiddenWordPlay({ view, dispatch, me, isHost, now, mode }: PlayPr
       const acked = me ? view.acked.includes(me) : false;
       return (
         <div className="flex flex-col gap-4">
-          <HoldReveal>
+          {/* the 16-word grid needs a taller card, or its last row (and the role) is cut off on phones */}
+          <HoldReveal className={view.grid ? 'h-[30rem]' : undefined}>
             <RoleCard view={view} />
-            {view.grid && <Grid words={view.grid} highlight={view.me.word} />}
+            {view.grid && <Grid words={view.grid} highlight={view.me.word} compact />}
           </HoldReveal>
           {acked ? (
             <Notice>{t('hw.waitingOthers', { n: view.acked.length, total: view.players.length })}</Notice>

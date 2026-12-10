@@ -28,6 +28,10 @@ const GAMES: { id: string; family: string; players: number; step?: (p: Page) => 
   { id: 'party.mostlikely', family: 'party', players: 3 },
   { id: 'party.truthdare', family: 'party', players: 3, step: (p) => p.getByTestId('spin').click() },
   { id: 'cards.holdem', family: 'card', players: 3 },
+  { id: 'cards.hokm', family: 'card', players: 4 },
+  { id: 'cards.shelem', family: 'card', players: 4 },
+  { id: 'cards.spades', family: 'card', players: 4 },
+  { id: 'cards.hearts', family: 'card', players: 4 },
 ];
 
 const NAMES = ['آرتا', 'سارا', 'رضا', 'مینا', 'نیما', 'لیلا', 'امید'];

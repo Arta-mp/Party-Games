@@ -1016,7 +1016,7 @@ export function HoldReveal({
           {!compact && <span className="text-muted text-sm">{t('common.releaseToHide')}</span>}
         </span>
         <span
-          className="border-hairline bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-card)] border p-4 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
+          className="border-hairline bg-surface-2 absolute inset-0 flex [transform:rotateY(180deg)] flex-col items-center justify-center-safe gap-2 overflow-hidden rounded-[var(--radius-card)] border p-4 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
           style={{ opacity: open ? 1 : 0, transition: 'opacity 0s linear 125ms' }}
         >
           {open && children}
